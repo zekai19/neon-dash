@@ -1,0 +1,688 @@
+import type {
+  Checkpoint,
+  ColorStop,
+  LevelData,
+  LevelObstacle,
+  Particle,
+  PlayerCustomization,
+  PlayerState,
+} from '../types/game';
+import {
+  CEILING_TILES,
+  GROUND_SCREEN_Y,
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+  PLAYER_SCREEN_X_TILES,
+  PLAYER_SIZE,
+  TILE_SIZE,
+} from './constants';
+
+function parseHex(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function lerpColor(a: string, b: string, t: number): string {
+  const [r1, g1, b1] = parseHex(a);
+  const [r2, g2, b2] = parseHex(b);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const bl = Math.round(b1 + (b2 - b1) * t);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function getInterpolatedPalette(stops: ColorStop[], progress: number): ColorStop {
+  if (stops.length === 0) {
+    return {
+      at: 0,
+      bgTop: '#060a24',
+      bgBottom: '#141242',
+      accent: '#00f0ff',
+      ground: '#0a1030',
+    };
+  }
+  if (progress <= stops[0].at) return stops[0];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const cur = stops[i];
+    const next = stops[i + 1];
+    if (progress >= cur.at && progress <= next.at) {
+      const span = Math.max(0.0001, next.at - cur.at);
+      const t = (progress - cur.at) / span;
+      return {
+        at: progress,
+        bgTop: lerpColor(cur.bgTop, next.bgTop, t),
+        bgBottom: lerpColor(cur.bgBottom, next.bgBottom, t),
+        accent: lerpColor(cur.accent, next.accent, t),
+        ground: lerpColor(cur.ground, next.ground, t),
+      };
+    }
+  }
+  return stops[stops.length - 1];
+}
+
+export function drawCubeIcon(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  custom: PlayerCustomization
+): void {
+  const half = size / 2;
+
+  // Outer glow border
+  ctx.fillStyle = custom.primaryColor;
+  ctx.fillRect(-half, -half, size, size);
+
+  // Dark inner bevel
+  ctx.fillStyle = '#090b18';
+  ctx.fillRect(-half + 4, -half + 4, size - 8, size - 8);
+
+  // Inner colored frame
+  ctx.fillStyle = custom.primaryColor;
+  ctx.fillRect(-half + 7, -half + 7, size - 14, size - 14);
+
+  // Pattern
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.strokeStyle = custom.secondaryColor;
+  ctx.lineWidth = 3;
+
+  switch (custom.pattern) {
+    case 'classic': {
+      // Classic GD eyes & grin
+      const eyeW = size * 0.16;
+      const eyeH = size * 0.16;
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-size * 0.24, -size * 0.2, eyeW, eyeH);
+      ctx.fillRect(size * 0.08, -size * 0.2, eyeW, eyeH);
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.21, -size * 0.17, eyeW * 0.65, eyeH * 0.65);
+      ctx.fillRect(size * 0.11, -size * 0.17, eyeW * 0.65, eyeH * 0.65);
+      // Mouth
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-size * 0.24, size * 0.08, size * 0.48, size * 0.13);
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.2, size * 0.11, size * 0.4, size * 0.07);
+      break;
+    }
+    case 'core': {
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-size * 0.22, -size * 0.22, size * 0.44, size * 0.44);
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.14, -size * 0.14, size * 0.28, size * 0.28);
+      break;
+    }
+    case 'cross': {
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-size * 0.3, -size * 0.09, size * 0.6, size * 0.18);
+      ctx.fillRect(-size * 0.09, -size * 0.3, size * 0.18, size * 0.6);
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.25, -size * 0.05, size * 0.5, size * 0.1);
+      ctx.fillRect(-size * 0.05, -size * 0.25, size * 0.1, size * 0.5);
+      break;
+    }
+    case 'cyber': {
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-size * 0.28, -size * 0.12, size * 0.56, size * 0.24);
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.24, -size * 0.05, size * 0.48, size * 0.1);
+      break;
+    }
+    case 'eye': {
+      ctx.fillStyle = '#090b18';
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-size * 0.05, -size * 0.05, size * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'star': {
+      ctx.fillStyle = '#090b18';
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.28);
+      ctx.lineTo(size * 0.28, 0);
+      ctx.lineTo(0, size * 0.28);
+      ctx.lineTo(-size * 0.28, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.18);
+      ctx.lineTo(size * 0.18, 0);
+      ctx.lineTo(0, size * 0.18);
+      ctx.lineTo(-size * 0.18, 0);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+  }
+
+  // Crisp bright outline
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-half + 1, -half + 1, size - 2, size - 2);
+}
+
+export interface RenderParams {
+  ctx: CanvasRenderingContext2D;
+  level: LevelData;
+  player: PlayerState;
+  custom: PlayerCustomization;
+  particles: Particle[];
+  checkpoints: Checkpoint[];
+  attempt: number;
+  beatPulse: number;
+  shakeOffset: { x: number; y: number };
+  time: number;
+  triggeredOrbs: Set<number>;
+}
+
+export function renderGame(params: RenderParams): void {
+  const {
+    ctx,
+    level,
+    player,
+    custom,
+    particles,
+    checkpoints,
+    attempt,
+    beatPulse,
+    shakeOffset,
+    time,
+    triggeredOrbs,
+  } = params;
+
+  const progress = Math.max(0, Math.min(1, player.x / level.length));
+  const palette = getInterpolatedPalette(level.colorStops, progress);
+
+  const cameraX = player.x - PLAYER_SCREEN_X_TILES;
+  const worldToScreenX = (wx: number) => (wx - cameraX) * TILE_SIZE;
+  const worldToScreenY = (wy: number) => GROUND_SCREEN_Y - wy * TILE_SIZE;
+
+  ctx.save();
+  ctx.translate(shakeOffset.x, shakeOffset.y);
+
+  // 1. Dynamic Background Gradient (blue -> purple -> crimson transitions)
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+  bgGrad.addColorStop(0, palette.bgTop);
+  bgGrad.addColorStop(1, palette.bgBottom);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(-20, -20, LOGICAL_WIDTH + 40, LOGICAL_HEIGHT + 40);
+
+  // Subtle BPM radial pulse glow in center-back
+  const pulseAlpha = 0.08 + beatPulse * 0.14;
+  const radial = ctx.createRadialGradient(
+    LOGICAL_WIDTH * 0.5,
+    LOGICAL_HEIGHT * 0.45,
+    40,
+    LOGICAL_WIDTH * 0.5,
+    LOGICAL_HEIGHT * 0.45,
+    LOGICAL_WIDTH * 0.65
+  );
+  radial.addColorStop(0, palette.accent);
+  radial.addColorStop(1, 'transparent');
+  ctx.save();
+  ctx.globalAlpha = pulseAlpha;
+  ctx.fillStyle = radial;
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  ctx.restore();
+
+  // 2. Parallax Geometric Background Layer 1 (Large distant squares/diamonds)
+  drawParallaxLayer(ctx, cameraX * 0.15, 220, palette.accent, 0.08 + beatPulse * 0.06, 'diamond');
+  // Parallax Layer 2 (Mid-distance neon wireframe pillars)
+  drawParallaxLayer(ctx, cameraX * 0.35, 140, palette.accent, 0.11 + beatPulse * 0.05, 'pillar');
+
+  // 3. Ceiling bar (visible in Ship mode, inverted gravity, or subtly always at y = CEILING_TILES)
+  const ceilingScreenY = worldToScreenY(CEILING_TILES);
+  const showStrongCeiling = player.mode === 'ship' || player.gravityDir === -1;
+  ctx.save();
+  ctx.fillStyle = palette.ground;
+  ctx.globalAlpha = showStrongCeiling ? 0.92 : 0.38;
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, ceilingScreenY);
+  ctx.globalAlpha = showStrongCeiling ? 0.95 : 0.35;
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = showStrongCeiling ? 3 : 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, ceilingScreenY);
+  ctx.lineTo(LOGICAL_WIDTH, ceilingScreenY);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Floating "ATTEMPT N" world text near start
+  const attemptScreenX = worldToScreenX(4.5);
+  if (attemptScreenX > -400 && attemptScreenX < LOGICAL_WIDTH + 200) {
+    ctx.save();
+    ctx.font = '900 44px Orbitron, sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.textAlign = 'center';
+    ctx.fillText(`ATTEMPT ${attempt}`, attemptScreenX, worldToScreenY(4.6));
+    ctx.restore();
+  }
+
+  // 5. Finish Line Wall
+  const finishX = worldToScreenX(level.length);
+  if (finishX < LOGICAL_WIDTH + 100) {
+    const fGrad = ctx.createLinearGradient(finishX, ceilingScreenY, finishX + 60, ceilingScreenY);
+    fGrad.addColorStop(0, palette.accent);
+    fGrad.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.globalAlpha = 0.45 + beatPulse * 0.25;
+    ctx.fillStyle = fGrad;
+    ctx.fillRect(finishX, ceilingScreenY, 60, GROUND_SCREEN_Y - ceilingScreenY);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(finishX, ceilingScreenY);
+    ctx.lineTo(finishX, GROUND_SCREEN_Y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. Obstacles (culled to visible viewport)
+  const minVisibleX = cameraX - 3;
+  const maxVisibleX = cameraX + LOGICAL_WIDTH / TILE_SIZE + 3;
+
+  for (let i = 0; i < level.obstacles.length; i++) {
+    const obs = level.obstacles[i];
+    const ow = obs.w ?? 1;
+    if (obs.x + ow < minVisibleX || obs.x > maxVisibleX) continue;
+    drawObstacle(
+      ctx,
+      obs,
+      worldToScreenX,
+      worldToScreenY,
+      palette.accent,
+      beatPulse,
+      time,
+      triggeredOrbs.has(i)
+    );
+  }
+
+  // 7. Practice Mode Checkpoints (Green Glowing Diamonds)
+  for (const cp of checkpoints) {
+    if (cp.x < minVisibleX || cp.x > maxVisibleX) continue;
+    const cx = worldToScreenX(cp.x + 0.5);
+    const cy = worldToScreenY(cp.y + 0.5);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(time * 4) * 0.15);
+    ctx.shadowColor = '#10ff88';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#10ff88';
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(10, 0);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 8. Ground Floor with scrolling neon grid
+  drawGround(ctx, cameraX, palette.ground, palette.accent, beatPulse);
+
+  // 9. Particles
+  for (const p of particles) {
+    const px = worldToScreenX(p.x);
+    const py = worldToScreenY(p.y);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    if (p.shape === 'ring') {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.translate(px, py);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'triangle') {
+        const s = p.size * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s, s);
+        ctx.lineTo(-s, s);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      }
+    }
+    ctx.restore();
+  }
+
+  // 10. Player (Cube or Ship)
+  if (!player.dead) {
+    const px = worldToScreenX(player.x + PLAYER_SIZE / 2);
+    const py = worldToScreenY(player.y + PLAYER_SIZE / 2);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.shadowColor = custom.primaryColor;
+    ctx.shadowBlur = 14 + beatPulse * 8;
+
+    if (player.mode === 'cube') {
+      ctx.rotate(player.rotation);
+      drawCubeIcon(ctx, TILE_SIZE * PLAYER_SIZE - 2, custom);
+    } else {
+      // Ship mode: tilt + neon jet chassis with mini cube pilot
+      ctx.rotate(player.rotation);
+      if (player.gravityDir === -1) {
+        ctx.scale(1, -1);
+      }
+      drawShip(ctx, custom);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawShip(ctx: CanvasRenderingContext2D, custom: PlayerCustomization): void {
+  // Mini cube pilot sitting inside cockpit
+  ctx.save();
+  ctx.translate(-2, -10);
+  drawCubeIcon(ctx, 22, custom);
+  ctx.restore();
+
+  // Sleek neon spacecraft body
+  ctx.fillStyle = custom.primaryColor;
+  ctx.beginPath();
+  ctx.moveTo(26, 2);
+  ctx.lineTo(12, 16);
+  ctx.lineTo(-22, 16);
+  ctx.lineTo(-28, 6);
+  ctx.lineTo(-20, -4);
+  ctx.lineTo(10, -4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Thruster nozzle accent
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.fillRect(-26, 2, 10, 8);
+}
+
+function drawParallaxLayer(
+  ctx: CanvasRenderingContext2D,
+  scrollTiles: number,
+  spacingPx: number,
+  color: string,
+  alpha: number,
+  kind: 'diamond' | 'pillar'
+): void {
+  const offset = -((scrollTiles * TILE_SIZE) % spacingPx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = 1.5;
+
+  for (let x = offset - spacingPx; x < LOGICAL_WIDTH + spacingPx; x += spacingPx) {
+    if (kind === 'diamond') {
+      const cy = 280;
+      const r = 74;
+      ctx.beginPath();
+      ctx.moveTo(x, cy - r);
+      ctx.lineTo(x + r, cy);
+      ctx.lineTo(x, cy + r);
+      ctx.lineTo(x - r, cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x, cy - r * 0.45);
+      ctx.lineTo(x + r * 0.45, cy);
+      ctx.lineTo(x, cy + r * 0.45);
+      ctx.lineTo(x - r * 0.45, cy);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      const h = 150 + ((Math.abs(Math.floor(x / spacingPx)) * 53) % 160);
+      ctx.strokeRect(x, GROUND_SCREEN_Y - h, 46, h);
+    }
+  }
+  ctx.restore();
+}
+
+function drawGround(
+  ctx: CanvasRenderingContext2D,
+  cameraX: number,
+  groundColor: string,
+  accent: string,
+  beatPulse: number
+): void {
+  ctx.save();
+  ctx.fillStyle = groundColor;
+  ctx.fillRect(0, GROUND_SCREEN_Y, LOGICAL_WIDTH, LOGICAL_HEIGHT - GROUND_SCREEN_Y);
+
+  // Perspective / scrolling neon grid tiles on ground
+  const tilePx = TILE_SIZE;
+  const offsetX = -((cameraX * tilePx) % tilePx);
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = 0.2 + beatPulse * 0.15;
+  ctx.lineWidth = 1;
+
+  for (let x = offsetX; x < LOGICAL_WIDTH + tilePx; x += tilePx) {
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_SCREEN_Y);
+    ctx.lineTo(x, LOGICAL_HEIGHT);
+    ctx.stroke();
+  }
+  for (let y = GROUND_SCREEN_Y + tilePx; y < LOGICAL_HEIGHT; y += tilePx) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(LOGICAL_WIDTH, y);
+    ctx.stroke();
+  }
+
+  // Bright glowing top horizon line
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 12 + beatPulse * 10;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_SCREEN_Y);
+  ctx.lineTo(LOGICAL_WIDTH, GROUND_SCREEN_Y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawObstacle(
+  ctx: CanvasRenderingContext2D,
+  obs: LevelObstacle,
+  worldToScreenX: (wx: number) => number,
+  worldToScreenY: (wy: number) => number,
+  accent: string,
+  beatPulse: number,
+  time: number,
+  orbTriggered: boolean
+): void {
+  const w = (obs.w ?? 1) * TILE_SIZE;
+  const h = (obs.h ?? 1) * TILE_SIZE;
+  const x = worldToScreenX(obs.x);
+  const yTop = worldToScreenY(obs.y + (obs.h ?? 1));
+  const yBottom = worldToScreenY(obs.y);
+
+  ctx.save();
+  switch (obs.type) {
+    case 'block':
+    case 'platform': {
+      const grad = ctx.createLinearGradient(x, yTop, x, yBottom);
+      grad.addColorStop(0, '#10142c');
+      grad.addColorStop(1, '#070918');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, yTop, w, h);
+
+      // Inner grid detail for larger blocks
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1;
+      for (let gx = TILE_SIZE; gx < w; gx += TILE_SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(x + gx, yTop);
+        ctx.lineTo(x + gx, yBottom);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Crisp neon border
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 1, yTop + 1, w - 2, h - 2);
+
+      // Bright top surface highlight
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(x + 2, yTop + 1, w - 4, 3);
+      break;
+    }
+
+    case 'spike': {
+      ctx.shadowColor = '#ff2a85';
+      ctx.shadowBlur = 10 + beatPulse * 6;
+      ctx.fillStyle = '#12081e';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, yBottom);
+      ctx.lineTo(x + w / 2, yTop + 2);
+      ctx.lineTo(x + w - 2, yBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Inner neon core triangle
+      ctx.fillStyle = 'rgba(255, 42, 133, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.28, yBottom - 4);
+      ctx.lineTo(x + w / 2, yTop + h * 0.35);
+      ctx.lineTo(x + w * 0.72, yBottom - 4);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+
+    case 'spike_down': {
+      ctx.shadowColor = '#ff2a85';
+      ctx.shadowBlur = 10 + beatPulse * 6;
+      ctx.fillStyle = '#12081e';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, yTop);
+      ctx.lineTo(x + w / 2, yBottom - 2);
+      ctx.lineTo(x + w - 2, yTop);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      break;
+    }
+
+    case 'pad_yellow':
+    case 'pad_pink': {
+      const col = obs.type === 'pad_yellow' ? '#ffe600' : '#ff4fd8';
+      const padH = 12;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, yBottom - 2, w * 0.44, padH, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x + w * 0.2, yBottom - 5, w * 0.6, 3);
+      break;
+    }
+
+    case 'orb_yellow':
+    case 'orb_pink': {
+      const col = obs.type === 'orb_yellow' ? '#ffe600' : '#ff4fd8';
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      const r = TILE_SIZE * 0.36 + Math.sin(time * 8) * 2 + beatPulse * 3;
+
+      ctx.shadowColor = col;
+      ctx.shadowBlur = orbTriggered ? 28 : 16;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = orbTriggered ? '#ffffff' : col;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'portal_ship':
+    case 'portal_cube':
+    case 'portal_gravity_invert':
+    case 'portal_gravity_normal': {
+      const colors: Record<string, string> = {
+        portal_ship: '#ff38b8',
+        portal_cube: '#10ff88',
+        portal_gravity_invert: '#ffe600',
+        portal_gravity_normal: '#00d4ff',
+      };
+      const labels: Record<string, string> = {
+        portal_ship: 'SHIP',
+        portal_cube: 'CUBE',
+        portal_gravity_invert: '▲ GRAV',
+        portal_gravity_normal: '▼ GRAV',
+      };
+      const col = colors[obs.type];
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      const rx = w * 0.42;
+      const ry = h * 0.48;
+
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 22 + beatPulse * 10;
+
+      // Glowing outer ring
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner swirling core
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.25 + beatPulse * 0.15;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.72, ry * 0.82, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label above portal
+      ctx.globalAlpha = 0.9;
+      ctx.font = '700 11px Orbitron, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[obs.type], cx, yTop - 8);
+      break;
+    }
+  }
+  ctx.restore();
+}

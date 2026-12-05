@@ -1,0 +1,98 @@
+{
+  "id": "siber-hiz",
+  "name": "Siber Hız",
+  "subtitle": "Zıplama küreleri, ardışık dikenler ve gemi uçuşu",
+  "difficulty": "Orta",
+  "bpm": 128,
+  "length": 325,
+  "speedMultiplier": 1.0,
+  "musicTheme": "cyberpunk",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#04122b", "bgBottom": "#0c2754", "accent": "#00f0ff", "ground": "#071836" },
+    { "at": 0.45, "bgTop": "#1d073d", "bgBottom": "#3c0f66", "accent": "#d946ef", "ground": "#1b0836" },
+    { "at": 0.78, "bgTop": "#33061d", "bgBottom": "#630b33", "accent": "#ff2a85", "ground": "#2b0618" },
+    { "at": 1.0, "bgTop": "#0e0a36", "bgBottom": "#1b1464", "accent": "#38bdf8", "ground": "#0a082b" }
+  ],
+  "obstacles": [
+    { "type": "spike", "x": 18, "y": 0 },
+    { "type": "spike", "x": 19, "y": 0 },
+    { "type": "spike", "x": 28, "y": 0 },
+    { "type": "spike", "x": 29, "y": 0 },
+    { "type": "spike", "x": 30, "y": 0 },
+
+    { "type": "block", "x": 38, "y": 0, "w": 4, "h": 1 },
+    { "type": "orb_yellow", "x": 45, "y": 2.4 },
+    { "type": "spike", "x": 44, "y": 0 },
+    { "type": "spike", "x": 45, "y": 0 },
+    { "type": "spike", "x": 46, "y": 0 },
+    { "type": "spike", "x": 47, "y": 0 },
+    { "type": "block", "x": 50, "y": 0, "w": 5, "h": 3 },
+    { "type": "spike", "x": 53, "y": 3 },
+
+    { "type": "platform", "x": 59, "y": 2, "w": 4, "h": 1 },
+    { "type": "orb_pink", "x": 66, "y": 2.6 },
+    { "type": "platform", "x": 70, "y": 3, "w": 5, "h": 1 },
+    { "type": "spike", "x": 65, "y": 0 },
+    { "type": "spike", "x": 66, "y": 0 },
+    { "type": "spike", "x": 67, "y": 0 },
+
+    { "type": "pad_yellow", "x": 82, "y": 0 },
+    { "type": "spike", "x": 83, "y": 0 },
+    { "type": "spike", "x": 84, "y": 0 },
+    { "type": "spike", "x": 85, "y": 0 },
+    { "type": "orb_yellow", "x": 88, "y": 3.5 },
+    { "type": "platform", "x": 93, "y": 4.5, "w": 6, "h": 1 },
+    { "type": "platform", "x": 103, "y": 2.5, "w": 5, "h": 1 },
+    { "type": "spike", "x": 106, "y": 3.5 },
+
+    { "type": "spike", "x": 116, "y": 0 },
+    { "type": "spike", "x": 117, "y": 0 },
+    { "type": "block", "x": 124, "y": 0, "w": 3, "h": 1.5 },
+    { "type": "orb_yellow", "x": 130, "y": 2.4 },
+    { "type": "spike", "x": 129, "y": 0 },
+    { "type": "spike", "x": 130, "y": 0 },
+    { "type": "spike", "x": 131, "y": 0 },
+    { "type": "orb_yellow", "x": 136, "y": 3.6 },
+    { "type": "spike", "x": 135, "y": 0 },
+    { "type": "spike", "x": 136, "y": 0 },
+    { "type": "spike", "x": 137, "y": 0 },
+    { "type": "platform", "x": 141, "y": 4, "w": 6, "h": 1 },
+
+    { "type": "portal_ship", "x": 156, "y": 1.5, "w": 1.4, "h": 3.2 },
+
+    { "type": "block", "x": 170, "y": 0, "w": 3, "h": 3 },
+    { "type": "spike", "x": 171, "y": 3 },
+    { "type": "block", "x": 182, "y": 6.5, "w": 3, "h": 3.5 },
+    { "type": "spike_down", "x": 183, "y": 5.5 },
+
+    { "type": "block", "x": 195, "y": 0, "w": 4, "h": 3.5 },
+    { "type": "block", "x": 195, "y": 7.5, "w": 4, "h": 2.5 },
+
+    { "type": "block", "x": 209, "y": 2.5, "w": 5, "h": 2 },
+    { "type": "spike", "x": 211, "y": 4.5 },
+    { "type": "spike_down", "x": 211, "y": 1.5 },
+
+    { "type": "block", "x": 223, "y": 0, "w": 3, "h": 4 },
+    { "type": "block", "x": 233, "y": 6, "w": 3, "h": 4 },
+
+    { "type": "portal_cube", "x": 244, "y": 1.5, "w": 1.4, "h": 3.2 },
+
+    { "type": "spike", "x": 258, "y": 0 },
+    { "type": "spike", "x": 259, "y": 0 },
+    { "type": "pad_pink", "x": 267, "y": 0 },
+    { "type": "block", "x": 270, "y": 0, "w": 4, "h": 2 },
+    { "type": "orb_yellow", "x": 277, "y": 3.2 },
+    { "type": "spike", "x": 276, "y": 0 },
+    { "type": "spike", "x": 277, "y": 0 },
+    { "type": "spike", "x": 278, "y": 0 },
+    { "type": "platform", "x": 282, "y": 3.5, "w": 5, "h": 1 },
+
+    { "type": "spike", "x": 295, "y": 0 },
+    { "type": "spike", "x": 296, "y": 0 },
+    { "type": "spike", "x": 297, "y": 0 },
+    { "type": "pad_yellow", "x": 306, "y": 0 },
+    { "type": "spike", "x": 307, "y": 0 },
+    { "type": "spike", "x": 308, "y": 0 },
+    { "type": "spike", "x": 309, "y": 0 }
+  ]
+}

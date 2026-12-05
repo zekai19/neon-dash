@@ -1,0 +1,116 @@
+export type GameMode = 'cube' | 'ship';
+export type GravityDir = 1 | -1; // 1 = normal (down), -1 = inverted (up)
+
+export type ObstacleType =
+  | 'block'
+  | 'platform'
+  | 'spike'
+  | 'spike_down'
+  | 'pad_yellow'
+  | 'pad_pink'
+  | 'orb_yellow'
+  | 'orb_pink'
+  | 'portal_ship'
+  | 'portal_cube'
+  | 'portal_gravity_invert'
+  | 'portal_gravity_normal';
+
+export interface LevelObstacle {
+  type: ObstacleType;
+  /** X position in tiles from level start */
+  x: number;
+  /** Y position in tiles above floor (0 = sitting on floor) */
+  y: number;
+  /** Width in tiles (defaults to 1) */
+  w?: number;
+  /** Height in tiles (defaults to 1) */
+  h?: number;
+}
+
+export interface ColorStop {
+  /** Progress ratio 0..1 where this palette activates */
+  at: number;
+  bgTop: string;
+  bgBottom: string;
+  accent: string;
+  ground: string;
+}
+
+export interface LevelData {
+  id: string;
+  name: string;
+  subtitle: string;
+  difficulty: 'Kolay' | 'Orta' | 'Zor';
+  bpm: number;
+  /** Total level length in tiles */
+  length: number;
+  /** Speed multiplier relative to BPM base speed */
+  speedMultiplier?: number;
+  /** Musical scale/key preset for Web Audio synth */
+  musicTheme: 'synthwave' | 'cyberpunk' | 'hyperspace';
+  colorStops: ColorStop[];
+  obstacles: LevelObstacle[];
+}
+
+export type CubePattern = 'classic' | 'core' | 'cross' | 'cyber' | 'eye' | 'star';
+
+export interface PlayerCustomization {
+  primaryColor: string;
+  secondaryColor: string;
+  pattern: CubePattern;
+}
+
+export interface LevelProgress {
+  bestPercent: number;
+  practiceBestPercent: number;
+  attempts: number;
+  completed: boolean;
+}
+
+export interface Checkpoint {
+  x: number;
+  y: number;
+  vy: number;
+  mode: GameMode;
+  gravityDir: GravityDir;
+  rotation: number;
+}
+
+export interface PlayerState {
+  x: number; // in tiles
+  y: number; // bottom edge in tiles (0 = floor)
+  vy: number; // tiles/s
+  rotation: number; // radians
+  mode: GameMode;
+  gravityDir: GravityDir;
+  onGround: boolean;
+  dead: boolean;
+  won: boolean;
+}
+
+export interface Particle {
+  x: number; // world tiles
+  y: number; // world tiles
+  vx: number; // tiles/s
+  vy: number; // tiles/s
+  size: number; // pixels
+  color: string;
+  alpha: number;
+  life: number;
+  maxLife: number;
+  rotation: number;
+  vRot: number;
+  shape: 'square' | 'triangle' | 'ring';
+}
+
+export interface GameHUDState {
+  progress: number; // 0..100
+  attempt: number;
+  mode: GameMode;
+  gravityDir: GravityDir;
+  practiceMode: boolean;
+  checkpointCount: number;
+  paused: boolean;
+  won: boolean;
+  bestPercent: number;
+}
