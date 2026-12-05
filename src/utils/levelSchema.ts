@@ -1,0 +1,230 @@
+import type { ColorStop, LevelData, LevelObject, ObstacleType } from '../types/game';
+
+export interface ThemePreset {
+  id: string;
+  name: string;
+  preview: string;
+  colorStops: ColorStop[];
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'neon-cyan',
+    name: 'Neon Mavi',
+    preview: '#00f0ff',
+    colorStops: [
+      { at: 0.0, bgTop: '#050b2b', bgBottom: '#111b54', accent: '#00f0ff', ground: '#081036' },
+      { at: 0.5, bgTop: '#160836', bgBottom: '#2c115c', accent: '#b94dff', ground: '#150933' },
+      { at: 1.0, bgTop: '#2b0622', bgBottom: '#4d0f36', accent: '#ff2a85', ground: '#24081c' },
+    ],
+  },
+  {
+    id: 'cyber-purple',
+    name: 'Siber Mor',
+    preview: '#d946ef',
+    colorStops: [
+      { at: 0.0, bgTop: '#190633', bgBottom: '#350e5c', accent: '#d946ef', ground: '#16052e' },
+      { at: 0.5, bgTop: '#2e072d', bgBottom: '#570d44', accent: '#ff2a85', ground: '#240624' },
+      { at: 1.0, bgTop: '#0a113b', bgBottom: '#14246b', accent: '#38bdf8', ground: '#080d2e' },
+    ],
+  },
+  {
+    id: 'crimson-blaze',
+    name: 'Kızıl Alev',
+    preview: '#ff2a55',
+    colorStops: [
+      { at: 0.0, bgTop: '#2b0512', bgBottom: '#570a22', accent: '#ff2a55', ground: '#21040e' },
+      { at: 0.5, bgTop: '#331105', bgBottom: '#612209', accent: '#ff7b00', ground: '#260d04' },
+      { at: 1.0, bgTop: '#1f0629', bgBottom: '#3f0c4f', accent: '#e879f9', ground: '#180521' },
+    ],
+  },
+  {
+    id: 'emerald-matrix',
+    name: 'Zümrüt Matrix',
+    preview: '#10ff88',
+    colorStops: [
+      { at: 0.0, bgTop: '#031f1a', bgBottom: '#074033', accent: '#10ff88', ground: '#031713' },
+      { at: 0.5, bgTop: '#051f2b', bgBottom: '#0a3f52', accent: '#00f0ff', ground: '#041621' },
+      { at: 1.0, bgTop: '#101d3b', bgBottom: '#1d3363', accent: '#38bdf8', ground: '#0c162e' },
+    ],
+  },
+  {
+    id: 'solar-gold',
+    name: 'Altın Nabız',
+    preview: '#ffe600',
+    colorStops: [
+      { at: 0.0, bgTop: '#211804', bgBottom: '#423008', accent: '#ffe600', ground: '#1a1203' },
+      { at: 0.5, bgTop: '#2e0d12', bgBottom: '#591822', accent: '#ff4f79', ground: '#21090d' },
+      { at: 1.0, bgTop: '#160933', bgBottom: '#2b125c', accent: '#a855f7', ground: '#110726' },
+    ],
+  },
+];
+
+const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
+  'block',
+  'platform',
+  'spike',
+  'spike_down',
+  'pad_yellow',
+  'pad_pink',
+  'orb_yellow',
+  'orb_pink',
+  'portal_ship',
+  'portal_cube',
+  'portal_gravity_invert',
+  'portal_gravity_normal',
+]);
+
+export function createDefaultCustomLevel(): LevelData {
+  return {
+    id: `custom-${Date.now()}`,
+    name: 'Yeni Neon Bölüm',
+    subtitle: 'Level Editor ile oluşturuldu',
+    difficulty: 'Orta',
+    bpm: 124,
+    length: 140,
+    speedMultiplier: 1.0,
+    startMode: 'cube',
+    musicTheme: 'synthwave',
+    colorStops: THEME_PRESETS[0].colorStops,
+    obstacles: [
+      { type: 'spike', x: 16, y: 0 },
+      { type: 'block', x: 24, y: 0, w: 3, h: 1 },
+      { type: 'pad_yellow', x: 32, y: 0 },
+      { type: 'platform', x: 37, y: 3, w: 4, h: 1 },
+    ],
+    isCustom: true,
+  };
+}
+
+export interface ValidationResult {
+  ok: boolean;
+  data?: LevelData;
+  error?: string;
+}
+
+export function validateLevelJson(rawText: string): ValidationResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (e) {
+    return {
+      ok: false,
+      error: `Geçersiz JSON sözdizimi: ${e instanceof Error ? e.message : 'Parse hatası'}`,
+    };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: 'JSON kök elemanı bir nesne ({ ... }) olmalıdır.' };
+  }
+
+  const obj = parsed as Record<string, unknown>;
+
+  if (typeof obj.name !== 'string' || obj.name.trim().length === 0) {
+    return { ok: false, error: '"name" alanı boş olmayan bir metin olmalıdır.' };
+  }
+
+  const bpm = Number(obj.bpm);
+  if (!Number.isFinite(bpm) || bpm < 60 || bpm > 240) {
+    return { ok: false, error: '"bpm" değeri 60 ile 240 arasında geçerli bir sayı olmalıdır.' };
+  }
+
+  const length = Number(obj.length);
+  if (!Number.isFinite(length) || length < 30 || length > 2000) {
+    return { ok: false, error: '"length" değeri 30 ile 2000 arasında bir sayı olmalıdır.' };
+  }
+
+  if (!Array.isArray(obj.obstacles)) {
+    return { ok: false, error: '"obstacles" alanı bir dizi ([...]) olmalıdır.' };
+  }
+
+  const cleanObstacles: LevelObject[] = [];
+  for (let i = 0; i < obj.obstacles.length; i++) {
+    const item = obj.obstacles[i] as Record<string, unknown>;
+    if (!item || typeof item !== 'object') {
+      return { ok: false, error: `obstacles[${i}] geçerli bir nesne değil.` };
+    }
+    if (typeof item.type !== 'string' || !VALID_OBSTACLE_TYPES.has(item.type as ObstacleType)) {
+      return {
+        ok: false,
+        error: `obstacles[${i}].type ("${String(item.type)}") desteklenen bir nesne türü değil.`,
+      };
+    }
+    const x = Number(item.x);
+    const y = Number(item.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || y > 12) {
+      return {
+        ok: false,
+        error: `obstacles[${i}] için geçersiz koordinatlar (x >= 0, 0 <= y <= 12 olmalı).`,
+      };
+    }
+    const clean: LevelObject = {
+      type: item.type as ObstacleType,
+      x,
+      y,
+    };
+    if (item.w !== undefined) {
+      const w = Number(item.w);
+      if (Number.isFinite(w) && w > 0 && w <= 50) clean.w = w;
+    }
+    if (item.h !== undefined) {
+      const h = Number(item.h);
+      if (Number.isFinite(h) && h > 0 && h <= 10) clean.h = h;
+    }
+    cleanObstacles.push(clean);
+  }
+
+  const difficulty =
+    obj.difficulty === 'Kolay' || obj.difficulty === 'Orta' || obj.difficulty === 'Zor'
+      ? obj.difficulty
+      : 'Orta';
+
+  const startMode = obj.startMode === 'ship' ? 'ship' : 'cube';
+  const musicTheme =
+    obj.musicTheme === 'synthwave' ||
+    obj.musicTheme === 'cyberpunk' ||
+    obj.musicTheme === 'hyperspace'
+      ? obj.musicTheme
+      : 'synthwave';
+
+  let colorStops = THEME_PRESETS[0].colorStops;
+  if (Array.isArray(obj.colorStops) && obj.colorStops.length > 0) {
+    const validStops = obj.colorStops.filter(
+      (s): s is ColorStop =>
+        Boolean(s) &&
+        typeof s === 'object' &&
+        typeof (s as ColorStop).at === 'number' &&
+        typeof (s as ColorStop).bgTop === 'string' &&
+        typeof (s as ColorStop).bgBottom === 'string' &&
+        typeof (s as ColorStop).accent === 'string' &&
+        typeof (s as ColorStop).ground === 'string'
+    );
+    if (validStops.length > 0) colorStops = validStops;
+  }
+
+  const levelData: LevelData = {
+    id:
+      typeof obj.id === 'string' && obj.id.trim().length > 0
+        ? obj.id.trim()
+        : `custom-${Date.now()}`,
+    name: obj.name.trim(),
+    subtitle:
+      typeof obj.subtitle === 'string' && obj.subtitle.trim().length > 0
+        ? obj.subtitle.trim()
+        : 'İçe aktarılan özel bölüm',
+    difficulty,
+    bpm: Math.round(bpm),
+    length: Math.round(length),
+    speedMultiplier:
+      typeof obj.speedMultiplier === 'number' && Number.isFinite(obj.speedMultiplier)
+        ? obj.speedMultiplier
+        : 1.0,
+    startMode,
+    musicTheme,
+    colorStops,
+    obstacles: cleanObstacles,
+    isCustom: true,
+  };
+
+  return { ok: true, data: levelData };
+}

@@ -1,4 +1,4 @@
-import { Palette, Play, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Palette, Play, Volume2, VolumeX, Wrench, Zap } from 'lucide-react';
 import type { PlayerCustomization } from '../types/game';
 import { CubePreview } from './CubePreview';
 
@@ -8,6 +8,7 @@ interface MainMenuProps {
   onToggleMute: () => void;
   onPlay: () => void;
   onOpenCustomize: () => void;
+  onOpenEditor: () => void;
 }
 
 export function MainMenu({
@@ -16,6 +17,7 @@ export function MainMenu({
   onToggleMute,
   onPlay,
   onOpenCustomize,
+  onOpenEditor,
 }: MainMenuProps) {
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#050821] via-[#120933] to-[#1e0728] px-4">
@@ -76,6 +78,14 @@ export function MainMenu({
           >
             <Palette className="h-5 w-5" />
             ÖZELLEŞTİR
+          </button>
+
+          <button
+            onClick={onOpenEditor}
+            className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-7 py-4 font-display text-sm font-bold tracking-wider text-emerald-200 neon-box-green hover:bg-emerald-500/25 hover:scale-105 active:scale-95 transition cursor-pointer"
+          >
+            <Wrench className="h-5 w-5" />
+            LEVEL EDITOR
           </button>
         </div>
 

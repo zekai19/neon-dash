@@ -27,6 +27,9 @@ export interface LevelObstacle {
   h?: number;
 }
 
+/** Standard alias for level objects used in both built-in levels and Level Editor */
+export type LevelObject = LevelObstacle;
+
 export interface ColorStop {
   /** Progress ratio 0..1 where this palette activates */
   at: number;
@@ -46,10 +49,14 @@ export interface LevelData {
   length: number;
   /** Speed multiplier relative to BPM base speed */
   speedMultiplier?: number;
+  /** Optional starting mode (defaults to 'cube') */
+  startMode?: GameMode;
   /** Musical scale/key preset for Web Audio synth */
   musicTheme: 'synthwave' | 'cyberpunk' | 'hyperspace';
   colorStops: ColorStop[];
   obstacles: LevelObstacle[];
+  /** True for user-created custom levels stored in localStorage */
+  isCustom?: boolean;
 }
 
 export type CubePattern = 'classic' | 'core' | 'cross' | 'cyber' | 'eye' | 'star';

@@ -20,6 +20,8 @@ interface GameViewProps {
   initialBestPercent: number;
   muted: boolean;
   hasNextLevel: boolean;
+  startX?: number;
+  isTestPlay?: boolean;
   onToggleMute: () => void;
   onProgress: (percent: number, practice: boolean, incrementAttempt?: boolean) => void;
   onExit: () => void;
@@ -33,6 +35,8 @@ export function GameView({
   initialBestPercent,
   muted,
   hasNextLevel,
+  startX = 0,
+  isTestPlay = false,
   onToggleMute,
   onProgress,
   onExit,
@@ -70,7 +74,8 @@ export function GameView({
         onAttempt: () => onProgressRef.current(0, initialPracticeMode, true),
         onProgress: (pct, practice) => onProgressRef.current(pct, practice, false),
         onWin: (practice) => onProgressRef.current(100, practice, false),
-      }
+      },
+      startX
     );
     engineRef.current = engine;
     engine.start();
@@ -114,7 +119,7 @@ export function GameView({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [level, custom, initialPracticeMode, initialBestPercent]);
+  }, [level, custom, initialPracticeMode, initialBestPercent, startX]);
 
   const handlePointerDown = () => {
     engineRef.current?.pressInput();
@@ -185,6 +190,15 @@ export function GameView({
 
           {/* Right Controls */}
           <div className="pointer-events-auto flex items-center gap-2">
+            {isTestPlay && (
+              <button
+                onClick={onExit}
+                className="flex items-center gap-1.5 rounded-lg border border-pink-400/50 bg-pink-500/20 px-3 py-1.5 font-display text-xs font-bold text-pink-200 hover:bg-pink-500/35 transition cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                EDİTÖRE DÖN
+              </button>
+            )}
             <button
               onClick={onToggleMute}
               className="rounded-lg border border-white/15 bg-[#070b22]/80 p-2 text-slate-200 hover:bg-white/15 transition cursor-pointer"
@@ -267,7 +281,7 @@ export function GameView({
                   className="flex items-center justify-center gap-2 rounded-xl border border-pink-400/30 bg-pink-500/10 py-2.5 font-display text-xs font-bold text-pink-200 hover:bg-pink-500/20 transition cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  BÖLÜMLERE DÖN
+                  {isTestPlay ? 'EDİTÖRE DÖN' : 'BÖLÜMLERE DÖN'}
                 </button>
               </div>
             </div>
@@ -313,7 +327,7 @@ export function GameView({
                   className="flex items-center justify-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 py-2.5 font-display text-xs font-bold text-cyan-200 hover:bg-cyan-400/20 transition cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  BÖLÜMLERE DÖN
+                  {isTestPlay ? 'EDİTÖRE DÖN' : 'BÖLÜMLERE DÖN'}
                 </button>
               </div>
             </div>

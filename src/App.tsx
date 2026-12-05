@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
 import { soundEngine } from './audio/soundEngine';
 import { CustomizeModal } from './components/CustomizeModal';
+import { LevelEditor } from './components/editor/LevelEditor';
 import { GameView } from './components/GameView';
 import { LevelSelect } from './components/LevelSelect';
 import { MainMenu } from './components/MainMenu';
 import { LEVELS } from './levels';
+import { deleteCustomLevel, loadCustomLevels } from './storage/customLevels';
 import {
   getLevelProgress,
   loadAllProgress,
@@ -14,7 +16,7 @@ import {
 } from './storage/progress';
 import type { LevelData, PlayerCustomization } from './types/game';
 
-type Screen = 'menu' | 'levels' | 'game';
+type Screen = 'menu' | 'levels' | 'game' | 'editor';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('menu');
@@ -22,8 +24,10 @@ export default function App() {
   const [showCustomize, setShowCustomize] = useState(false);
   const [muted, setMuted] = useState(false);
   const [progressMap, setProgressMap] = useState(() => loadAllProgress());
+  const [customLevels, setCustomLevels] = useState<LevelData[]>(() => loadCustomLevels());
 
-  const [activeLevelIndex, setActiveLevelIndex] = useState(0);
+  const [activeLevel, setActiveLevel] = useState<LevelData>(LEVELS[0]);
+  const [editingLevel, setEditingLevel] = useState<LevelData | null>(null);
   const [practiceMode, setPracticeMode] = useState(false);
 
   const handleToggleMute = useCallback(() => {
@@ -39,15 +43,12 @@ export default function App() {
 
   const handleSelectLevel = useCallback((level: LevelData, practice: boolean) => {
     soundEngine.unlock();
-    const idx = LEVELS.findIndex((l) => l.id === level.id);
-    setActiveLevelIndex(idx >= 0 ? idx : 0);
+    setActiveLevel(level);
     setPracticeMode(practice);
     updateLevelProgress(level.id, 0, practice, true);
     setProgressMap(loadAllProgress());
     setScreen('game');
   }, []);
-
-  const activeLevel = LEVELS[activeLevelIndex] || LEVELS[0];
 
   const handleProgress = useCallback(
     (percent: number, practice: boolean, incrementAttempt = false) => {
@@ -57,16 +58,30 @@ export default function App() {
     [activeLevel.id]
   );
 
+  const builtInIndex = LEVELS.findIndex((l) => l.id === activeLevel.id);
+  const hasNextLevel = builtInIndex >= 0 && builtInIndex + 1 < LEVELS.length;
+
   const handleNextLevel = useCallback(() => {
-    if (activeLevelIndex + 1 < LEVELS.length) {
-      const nextIdx = activeLevelIndex + 1;
-      setActiveLevelIndex(nextIdx);
-      updateLevelProgress(LEVELS[nextIdx].id, 0, practiceMode, true);
+    if (builtInIndex >= 0 && builtInIndex + 1 < LEVELS.length) {
+      const next = LEVELS[builtInIndex + 1];
+      setActiveLevel(next);
+      updateLevelProgress(next.id, 0, practiceMode, true);
       setProgressMap(loadAllProgress());
     } else {
       setScreen('levels');
     }
-  }, [activeLevelIndex, practiceMode]);
+  }, [builtInIndex, practiceMode]);
+
+  const handleOpenEditor = useCallback((levelToEdit: LevelData | null = null) => {
+    soundEngine.unlock();
+    setEditingLevel(levelToEdit);
+    setScreen('editor');
+  }, []);
+
+  const handleDeleteCustomLevel = useCallback((levelId: string) => {
+    const next = deleteCustomLevel(levelId);
+    setCustomLevels(next);
+  }, []);
 
   return (
     <>
@@ -80,15 +95,32 @@ export default function App() {
             setScreen('levels');
           }}
           onOpenCustomize={() => setShowCustomize(true)}
+          onOpenEditor={() => handleOpenEditor(null)}
         />
       )}
 
       {screen === 'levels' && (
         <LevelSelect
           levels={LEVELS}
+          customLevels={customLevels}
           progressMap={progressMap}
           onSelectLevel={handleSelectLevel}
+          onEditCustomLevel={(lvl) => handleOpenEditor(lvl)}
+          onDeleteCustomLevel={handleDeleteCustomLevel}
+          onOpenEditor={() => handleOpenEditor(null)}
           onBack={() => setScreen('menu')}
+        />
+      )}
+
+      {screen === 'editor' && (
+        <LevelEditor
+          initialLevel={editingLevel}
+          custom={custom}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onBack={() => setScreen('menu')}
+          onCustomLevelsChanged={(updated) => setCustomLevels(updated)}
+          onPlayImportedLevel={(lvl) => handleSelectLevel(lvl, false)}
         />
       )}
 
@@ -104,7 +136,7 @@ export default function App() {
               : getLevelProgress(activeLevel.id).bestPercent
           }
           muted={muted}
-          hasNextLevel={activeLevelIndex + 1 < LEVELS.length}
+          hasNextLevel={hasNextLevel}
           onToggleMute={handleToggleMute}
           onProgress={handleProgress}
           onExit={() => setScreen('levels')}

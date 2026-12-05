@@ -1,10 +1,24 @@
-import { ArrowLeft, CheckCircle2, Diamond, Music, Play, Shield } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Diamond,
+  Music,
+  Pencil,
+  Play,
+  Plus,
+  Shield,
+  Trash2,
+} from 'lucide-react';
 import type { LevelData, LevelProgress } from '../types/game';
 
 interface LevelSelectProps {
   levels: LevelData[];
+  customLevels: LevelData[];
   progressMap: Record<string, LevelProgress>;
   onSelectLevel: (level: LevelData, practiceMode: boolean) => void;
+  onEditCustomLevel: (level: LevelData) => void;
+  onDeleteCustomLevel: (levelId: string) => void;
+  onOpenEditor: () => void;
   onBack: () => void;
 }
 
@@ -16,12 +30,16 @@ const DIFFICULTY_STYLES: Record<LevelData['difficulty'], string> = {
 
 export function LevelSelect({
   levels,
+  customLevels,
   progressMap,
   onSelectLevel,
+  onEditCustomLevel,
+  onDeleteCustomLevel,
+  onOpenEditor,
   onBack,
 }: LevelSelectProps) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-b from-[#050821] via-[#100a2e] to-[#1a0726] px-4 py-10">
+    <div className="relative flex min-h-screen w-full flex-col items-center bg-gradient-to-b from-[#050821] via-[#100a2e] to-[#1a0726] px-4 py-10 overflow-y-auto">
       <div className="w-full max-w-5xl">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
@@ -36,11 +54,13 @@ export function LevelSelect({
             <h2 className="font-display text-2xl sm:text-3xl font-black tracking-wider text-cyan-300 neon-text-cyan">
               BÖLÜM SEÇİMİ
             </h2>
-            <p className="text-xs text-slate-400">Normal veya Pratik (Checkpoint) modunda oyna</p>
+            <p className="text-xs text-slate-400">
+              Normal, Pratik (Checkpoint) veya kendi tasarladığın özel bölümlerde oyna
+            </p>
           </div>
         </div>
 
-        {/* Level Cards */}
+        {/* Built-in Level Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {levels.map((lvl, idx) => {
             const prog = progressMap[lvl.id] || {
@@ -87,7 +107,6 @@ export function LevelSelect({
                     </span>
                   </div>
 
-                  {/* Normal Progress Bar */}
                   <div className="mt-5 space-y-2">
                     <div className="flex justify-between text-xs">
                       <span className="text-slate-400">Normal Mod</span>
@@ -117,7 +136,6 @@ export function LevelSelect({
                   </div>
                 </div>
 
-                {/* Play Buttons */}
                 <div className="mt-6 flex flex-col gap-2.5">
                   <button
                     onClick={() => onSelectLevel(lvl, false)}
@@ -137,6 +155,102 @@ export function LevelSelect({
               </div>
             );
           })}
+        </div>
+
+        {/* Custom User Levels Section */}
+        <div className="mt-10 border-t border-white/10 pt-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display text-lg font-bold tracking-wider text-emerald-300">
+                ÖZEL BÖLÜMLERİM ({customLevels.length})
+              </h3>
+              <p className="text-xs text-slate-400">
+                Level Editor ile tasarladığın veya JSON ile içe aktardığın bölümler
+              </p>
+            </div>
+            <button
+              onClick={onOpenEditor}
+              className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/15 px-4 py-2 font-display text-xs font-bold text-emerald-200 hover:bg-emerald-400/25 transition cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              YENİ BÖLÜM TASARLA
+            </button>
+          </div>
+
+          {customLevels.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center text-sm text-slate-400">
+              Henüz kayıtlı özel bölümün yok. <strong>Level Editor</strong> ile kendi bölümünü oluşturup hemen oynayabilirsin!
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {customLevels.map((lvl) => {
+                const prog = progressMap[lvl.id] || {
+                  bestPercent: 0,
+                  practiceBestPercent: 0,
+                  attempts: 0,
+                  completed: false,
+                };
+                return (
+                  <div
+                    key={lvl.id}
+                    className="flex flex-col justify-between rounded-2xl border border-emerald-400/25 bg-[#0a1426]/90 p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                          ÖZEL BÖLÜM
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => onEditCustomLevel(lvl)}
+                            className="rounded-lg p-1.5 text-slate-300 hover:bg-cyan-400/20 hover:text-cyan-200 transition cursor-pointer"
+                            title="Editörde Düzenle"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => onDeleteCustomLevel(lvl.id)}
+                            className="rounded-lg p-1.5 text-slate-300 hover:bg-pink-500/20 hover:text-pink-300 transition cursor-pointer"
+                            title="Bölümü Sil"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h4 className="mt-2 font-display text-lg font-bold text-white truncate">
+                        {lvl.name}
+                      </h4>
+                      <div className="mt-2 flex items-center gap-3 text-xs text-slate-300">
+                        <span>{lvl.bpm} BPM</span>
+                        <span>·</span>
+                        <span>{lvl.obstacles.length} nesne</span>
+                        <span>·</span>
+                        <span className="text-cyan-300">%{prog.bestPercent}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => onSelectLevel(lvl, false)}
+                        className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-2 font-display text-xs font-black text-slate-950 hover:brightness-110 transition cursor-pointer"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-slate-950" />
+                        OYNA
+                      </button>
+                      <button
+                        onClick={() => onSelectLevel(lvl, true)}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-400/10 py-2 font-display text-xs font-bold text-emerald-300 hover:bg-emerald-400/20 transition cursor-pointer"
+                      >
+                        <Diamond className="h-3 w-3 fill-emerald-400" />
+                        PRATİK
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

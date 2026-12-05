@@ -57,6 +57,7 @@ export class GameEngine {
   private triggeredIndices = new Set<number>();
 
   private practiceMode: boolean;
+  private startX: number;
   private attempt = 1;
   private bestPercent: number;
   private paused = false;
@@ -79,7 +80,8 @@ export class GameEngine {
     custom: PlayerCustomization,
     practiceMode: boolean,
     initialBestPercent: number,
-    callbacks: GameEngineCallbacks
+    callbacks: GameEngineCallbacks,
+    startX = 0
   ) {
     this.canvas = canvas;
     const context = canvas.getContext('2d');
@@ -90,6 +92,7 @@ export class GameEngine {
     this.level = level;
     this.custom = custom;
     this.practiceMode = practiceMode;
+    this.startX = Math.max(0, startX);
     this.bestPercent = initialBestPercent;
     this.callbacks = callbacks;
 
@@ -98,14 +101,15 @@ export class GameEngine {
   }
 
   private createInitialPlayer(): PlayerState {
+    const startMode = this.level.startMode ?? 'cube';
     return {
-      x: 0,
-      y: 0,
+      x: this.startX,
+      y: startMode === 'ship' ? 3 : 0,
       vy: 0,
       rotation: 0,
-      mode: 'cube',
+      mode: startMode,
       gravityDir: 1,
-      onGround: true,
+      onGround: startMode === 'cube',
       dead: false,
       won: false,
     };
