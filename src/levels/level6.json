@@ -1,0 +1,91 @@
+{
+  "id": "orumcek-kaosu",
+  "name": "Örümcek Kaosu",
+  "subtitle": "Spider ışınlanma ve tüm 7 oyun modu tek epik parkurda!",
+  "difficulty": "Zor",
+  "bpm": 150,
+  "length": 410,
+  "speedMultiplier": 1.0,
+  "startMode": "spider",
+  "musicTheme": "hyperspace",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#1a0636", "bgBottom": "#380d6b", "accent": "#b94dff", "ground": "#15052b" },
+    { "at": 0.3, "bgTop": "#05192e", "bgBottom": "#0c355e", "accent": "#00f0ff", "ground": "#041426" },
+    { "at": 0.65, "bgTop": "#2e0516", "bgBottom": "#5e0b2a", "accent": "#ff2a85", "ground": "#240411" },
+    { "at": 1.0, "bgTop": "#062119", "bgBottom": "#0c4232", "accent": "#10ff88", "ground": "#041a13" }
+  ],
+  "obstacles": [
+    { "type": "spike", "x": 18, "y": 0 },
+    { "type": "spike", "x": 19, "y": 0 },
+    { "type": "spike", "x": 20, "y": 0 },
+
+    { "type": "spike_down", "x": 30, "y": 9 },
+    { "type": "spike_down", "x": 31, "y": 9 },
+    { "type": "spike_down", "x": 32, "y": 9 },
+
+    { "type": "platform", "x": 40, "y": 5, "w": 8, "h": 1 },
+    { "type": "spike", "x": 44, "y": 0 },
+    { "type": "spike", "x": 45, "y": 0 },
+    { "type": "spike_down", "x": 54, "y": 9 },
+    { "type": "spike_down", "x": 55, "y": 9 },
+
+    { "type": "block", "x": 64, "y": 0, "w": 6, "h": 2 },
+    { "type": "spike", "x": 70, "y": 0 },
+    { "type": "spike", "x": 71, "y": 0 },
+    { "type": "spike_down", "x": 80, "y": 9 },
+    { "type": "spike_down", "x": 81, "y": 9 },
+
+    { "type": "portal_wave", "x": 92, "y": 0.5, "w": 1.4, "h": 9.0 },
+    { "type": "portal_gravity_normal", "x": 95, "y": 0.5, "w": 1.4, "h": 9.0 },
+
+    { "type": "slope_up", "x": 108, "y": 0, "w": 4, "h": 4 },
+    { "type": "block", "x": 112, "y": 0, "w": 3, "h": 4 },
+    { "type": "slope_down", "x": 115, "y": 0, "w": 4, "h": 4 },
+
+    { "type": "slope_up_ceil", "x": 126, "y": 6, "w": 4, "h": 4 },
+    { "type": "block", "x": 130, "y": 6, "w": 3, "h": 4 },
+    { "type": "slope_down_ceil", "x": 133, "y": 6, "w": 4, "h": 4 },
+
+    { "type": "portal_ufo", "x": 148, "y": 1.5, "w": 1.4, "h": 6.5 },
+
+    { "type": "block", "x": 164, "y": 0, "w": 3, "h": 3.5 },
+    { "type": "block", "x": 164, "y": 7.5, "w": 3, "h": 2.5 },
+    { "type": "block", "x": 180, "y": 0, "w": 3, "h": 2.2 },
+    { "type": "block", "x": 180, "y": 6.2, "w": 3, "h": 3.8 },
+
+    { "type": "portal_ball", "x": 196, "y": 1.5, "w": 1.4, "h": 6.5 },
+
+    { "type": "spike", "x": 212, "y": 0 },
+    { "type": "spike", "x": 213, "y": 0 },
+    { "type": "spike_down", "x": 226, "y": 9 },
+    { "type": "spike_down", "x": 227, "y": 9 },
+
+    { "type": "portal_robot", "x": 240, "y": 0.5, "w": 1.4, "h": 9.0 },
+    { "type": "portal_gravity_normal", "x": 243, "y": 0.5, "w": 1.4, "h": 9.0 },
+
+    { "type": "block", "x": 258, "y": 0, "w": 3, "h": 2.2 },
+    { "type": "block", "x": 268, "y": 0, "w": 3, "h": 3.5 },
+    { "type": "slope_down", "x": 271, "y": 0, "w": 4, "h": 3.5 },
+
+    { "type": "portal_ship", "x": 286, "y": 1.5, "w": 1.4, "h": 5.5 },
+
+    { "type": "block", "x": 302, "y": 0, "w": 3, "h": 3.5 },
+    { "type": "block", "x": 302, "y": 7.5, "w": 3, "h": 2.5 },
+    { "type": "block", "x": 318, "y": 3, "w": 5, "h": 2 },
+    { "type": "spike", "x": 320, "y": 5 },
+    { "type": "spike_down", "x": 320, "y": 2 },
+
+    { "type": "portal_cube", "x": 336, "y": 1.5, "w": 1.4, "h": 6.0 },
+
+    { "type": "slope_up", "x": 352, "y": 0, "w": 4, "h": 3 },
+    { "type": "block", "x": 356, "y": 0, "w": 5, "h": 3 },
+    { "type": "spike", "x": 358, "y": 3 },
+    { "type": "slope_down", "x": 361, "y": 0, "w": 4, "h": 3 },
+
+    { "type": "pad_yellow", "x": 376, "y": 0 },
+    { "type": "spike", "x": 377, "y": 0 },
+    { "type": "spike", "x": 378, "y": 0 },
+    { "type": "spike", "x": 379, "y": 0 },
+    { "type": "orb_yellow", "x": 384, "y": 4.0 }
+  ]
+}

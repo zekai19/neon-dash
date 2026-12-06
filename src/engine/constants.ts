@@ -23,6 +23,26 @@ export const SHIP_GRAVITY = -28.0;
 export const SHIP_THRUST = 62.0; // opposes gravityDir
 export const SHIP_MAX_VEL = 11.5;
 
+/** UFO physics (flappy-style mid-air hops) */
+export const UFO_GRAVITY = -46.0;
+export const UFO_JUMP_VEL = 13.8;
+export const UFO_MAX_FALL_VEL = 17.0;
+
+/** Ball physics (gravity flip on ground) */
+export const BALL_GRAVITY = -64.0;
+export const BALL_MAX_FALL_VEL = 24.0;
+export const BALL_ROTATION_SPEED = 9.5;
+
+/** Robot physics (variable-height hold jump) */
+export const ROBOT_GRAVITY = -72.0;
+export const ROBOT_JUMP_INITIAL_VEL = 13.5;
+export const ROBOT_BOOST_ACCEL = 58.0;
+export const ROBOT_MAX_BOOST_TIME = 0.21;
+
+/** Spider physics (instant vertical teleport) */
+export const SPIDER_GRAVITY = -76.0;
+export const SPIDER_MAX_FALL_VEL = 28.0;
+
 /** Interactive elements */
 export const PAD_YELLOW_VEL = 25.2;
 export const PAD_PINK_VEL = 17.6;

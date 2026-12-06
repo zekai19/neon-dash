@@ -1,4 +1,11 @@
-export type GameMode = 'cube' | 'ship';
+export type GameMode =
+  | 'cube'
+  | 'ship'
+  | 'ufo'
+  | 'wave'
+  | 'ball'
+  | 'robot'
+  | 'spider';
 export type GravityDir = 1 | -1; // 1 = normal (down), -1 = inverted (up)
 
 export type ObstacleType =
@@ -6,12 +13,21 @@ export type ObstacleType =
   | 'platform'
   | 'spike'
   | 'spike_down'
+  | 'slope_up'
+  | 'slope_down'
+  | 'slope_up_ceil'
+  | 'slope_down_ceil'
   | 'pad_yellow'
   | 'pad_pink'
   | 'orb_yellow'
   | 'orb_pink'
   | 'portal_ship'
   | 'portal_cube'
+  | 'portal_ufo'
+  | 'portal_wave'
+  | 'portal_ball'
+  | 'portal_robot'
+  | 'portal_spider'
   | 'portal_gravity_invert'
   | 'portal_gravity_normal';
 

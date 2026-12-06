@@ -52,14 +52,23 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'select', label: 'Seç / Düzenle', badgeColor: '#94a3b8', short: 'SEL' },
   { tool: 'block', label: 'Blok', badgeColor: '#00f0ff', short: 'BLK' },
   { tool: 'platform', label: 'Platform (3x1)', badgeColor: '#38bdf8', short: 'PLT' },
+  { tool: 'slope_up', label: 'Eğim Yukarı /', badgeColor: '#22d3ee', short: 'SL/' },
+  { tool: 'slope_down', label: 'Eğim Aşağı \\', badgeColor: '#0ea5e9', short: 'SL\\' },
+  { tool: 'slope_up_ceil', label: 'Tavan Eğim \\', badgeColor: '#818cf8', short: 'TC\\' },
+  { tool: 'slope_down_ceil', label: 'Tavan Eğim /', badgeColor: '#a78bfa', short: 'TC/' },
   { tool: 'spike', label: 'Diken ▲', badgeColor: '#ff2a85', short: 'SPK' },
   { tool: 'spike_down', label: 'Ters Diken ▼', badgeColor: '#fb7185', short: 'INV' },
   { tool: 'pad_yellow', label: 'Sarı Rampa', badgeColor: '#ffe600', short: 'PAD' },
   { tool: 'pad_pink', label: 'Pembe Rampa', badgeColor: '#ff4fd8', short: 'PPD' },
   { tool: 'orb_yellow', label: 'Sarı Küre', badgeColor: '#facc15', short: 'ORB' },
   { tool: 'orb_pink', label: 'Pembe Küre', badgeColor: '#f472b6', short: 'POB' },
-  { tool: 'portal_ship', label: 'Gemi Portalı', badgeColor: '#ff38b8', short: 'SHP' },
   { tool: 'portal_cube', label: 'Küp Portalı', badgeColor: '#10ff88', short: 'CUB' },
+  { tool: 'portal_ship', label: 'Gemi Portalı', badgeColor: '#ff38b8', short: 'SHP' },
+  { tool: 'portal_ufo', label: 'UFO Portalı', badgeColor: '#ff9f1c', short: 'UFO' },
+  { tool: 'portal_wave', label: 'Wave Portalı', badgeColor: '#00f0ff', short: 'WAV' },
+  { tool: 'portal_ball', label: 'Ball Portalı', badgeColor: '#ff4fd8', short: 'BAL' },
+  { tool: 'portal_robot', label: 'Robot Portalı', badgeColor: '#e2e8f0', short: 'RBT' },
+  { tool: 'portal_spider', label: 'Spider Portalı', badgeColor: '#b94dff', short: 'SPD' },
   { tool: 'portal_gravity_invert', label: 'Ters Yerçekimi', badgeColor: '#ffe600', short: 'GR▲' },
   { tool: 'portal_gravity_normal', label: 'Norm. Yerçekimi', badgeColor: '#00d4ff', short: 'GR▼' },
   { tool: 'start_marker', label: 'Test Başlangıç X', badgeColor: '#10ff88', short: 'STX' },
@@ -72,9 +81,27 @@ function flipObstacleType(type: ObstacleType): ObstacleType {
       return 'spike_down';
     case 'spike_down':
       return 'spike';
+    case 'slope_up':
+      return 'slope_down';
+    case 'slope_down':
+      return 'slope_up_ceil';
+    case 'slope_up_ceil':
+      return 'slope_down_ceil';
+    case 'slope_down_ceil':
+      return 'slope_up';
     case 'portal_ship':
       return 'portal_cube';
     case 'portal_cube':
+      return 'portal_ufo';
+    case 'portal_ufo':
+      return 'portal_wave';
+    case 'portal_wave':
+      return 'portal_ball';
+    case 'portal_ball':
+      return 'portal_robot';
+    case 'portal_robot':
+      return 'portal_spider';
+    case 'portal_spider':
       return 'portal_ship';
     case 'portal_gravity_invert':
       return 'portal_gravity_normal';
@@ -665,7 +692,12 @@ export function LevelEditor({
                     Çevir (F)
                   </button>
                 )}
-                {(selectedObj.type === 'block' || selectedObj.type === 'platform') && (
+                {(selectedObj.type === 'block' ||
+                  selectedObj.type === 'platform' ||
+                  selectedObj.type === 'slope_up' ||
+                  selectedObj.type === 'slope_down' ||
+                  selectedObj.type === 'slope_up_ceil' ||
+                  selectedObj.type === 'slope_down_ceil') && (
                   <div className="flex items-center gap-1 border-l border-white/15 pl-2">
                     <span className="text-[10px] text-slate-400">W:{selectedObj.w ?? 1}</span>
                     <button
@@ -821,18 +853,28 @@ export function LevelEditor({
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                   Başlangıç Modu
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['cube', 'ship'] as GameMode[]).map((m) => (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['cube', 'KÜP'],
+                      ['ship', 'GEMİ'],
+                      ['ufo', 'UFO'],
+                      ['wave', 'WAVE'],
+                      ['ball', 'BALL'],
+                      ['robot', 'ROBOT'],
+                      ['spider', 'SPIDER'],
+                    ] as [GameMode, string][]
+                  ).map(([m, label]) => (
                     <button
                       key={m}
                       onClick={() => setLevel((prev) => ({ ...prev, startMode: m }))}
-                      className={`rounded-lg border py-1.5 font-display text-[11px] font-bold transition cursor-pointer ${
+                      className={`rounded-lg border py-1.5 font-display text-[10px] font-bold transition cursor-pointer ${
                         (level.startMode ?? 'cube') === m
                           ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200'
                           : 'border-white/10 bg-white/5 text-slate-400'
                       }`}
                     >
-                      {m === 'cube' ? 'KÜP' : 'GEMİ'}
+                      {label}
                     </button>
                   ))}
                 </div>

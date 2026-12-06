@@ -46,6 +46,11 @@ export function getDefaultSizeForType(type: ObstacleType): { w: number; h: numbe
   if (
     type === 'portal_ship' ||
     type === 'portal_cube' ||
+    type === 'portal_ufo' ||
+    type === 'portal_wave' ||
+    type === 'portal_ball' ||
+    type === 'portal_robot' ||
+    type === 'portal_spider' ||
     type === 'portal_gravity_invert' ||
     type === 'portal_gravity_normal'
   ) {
@@ -53,6 +58,14 @@ export function getDefaultSizeForType(type: ObstacleType): { w: number; h: numbe
   }
   if (type === 'platform') {
     return { w: 3, h: 1 };
+  }
+  if (
+    type === 'slope_up' ||
+    type === 'slope_down' ||
+    type === 'slope_up_ceil' ||
+    type === 'slope_down_ceil'
+  ) {
+    return { w: 3, h: 2 };
   }
   return { w: 1, h: 1 };
 }
@@ -167,7 +180,7 @@ export function renderEditorCanvas(state: EditorRenderState): void {
     ctx.fillStyle = '#00f0ff';
     ctx.font = '700 10px Orbitron, sans-serif';
     ctx.fillText(
-      level.startMode === 'ship' ? 'BAŞLANGIÇ (GEMİ)' : 'BAŞLANGIÇ (KÜP)',
+      `BAŞLANGIÇ (${(level.startMode ?? 'cube').toUpperCase()})`,
       spawnX + 6,
       Math.max(18, ceilingY + 18)
     );
@@ -357,19 +370,64 @@ function drawEditorObject(
       ctx.fill();
       break;
     }
+    case 'slope_up':
+    case 'slope_down':
+    case 'slope_up_ceil':
+    case 'slope_down_ceil': {
+      ctx.fillStyle = '#111938';
+      ctx.beginPath();
+      if (obs.type === 'slope_up') {
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else if (obs.type === 'slope_down') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yBottom);
+        ctx.lineTo(x, yBottom);
+      } else if (obs.type === 'slope_up_ceil') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x, yBottom);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      break;
+    }
     case 'portal_ship':
     case 'portal_cube':
+    case 'portal_ufo':
+    case 'portal_wave':
+    case 'portal_ball':
+    case 'portal_robot':
+    case 'portal_spider':
     case 'portal_gravity_invert':
     case 'portal_gravity_normal': {
       const colors: Record<string, string> = {
         portal_ship: '#ff38b8',
         portal_cube: '#10ff88',
+        portal_ufo: '#ff9f1c',
+        portal_wave: '#00f0ff',
+        portal_ball: '#ff4fd8',
+        portal_robot: '#e2e8f0',
+        portal_spider: '#b94dff',
         portal_gravity_invert: '#ffe600',
         portal_gravity_normal: '#00d4ff',
       };
       const labels: Record<string, string> = {
         portal_ship: 'SHIP',
         portal_cube: 'CUBE',
+        portal_ufo: 'UFO',
+        portal_wave: 'WAVE',
+        portal_ball: 'BALL',
+        portal_robot: 'ROBOT',
+        portal_spider: 'SPIDER',
         portal_gravity_invert: '▲ GRAV',
         portal_gravity_normal: '▼ GRAV',
       };

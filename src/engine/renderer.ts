@@ -168,6 +168,13 @@ export function drawCubeIcon(
   ctx.strokeRect(-half + 1, -half + 1, size - 2, size - 2);
 }
 
+export interface SpiderBeam {
+  x: number;
+  y1: number;
+  y2: number;
+  alpha: number;
+}
+
 export interface RenderParams {
   ctx: CanvasRenderingContext2D;
   level: LevelData;
@@ -180,6 +187,8 @@ export interface RenderParams {
   shakeOffset: { x: number; y: number };
   time: number;
   triggeredOrbs: Set<number>;
+  waveTrail?: { x: number; y: number }[];
+  spiderBeams?: SpiderBeam[];
 }
 
 export function renderGame(params: RenderParams): void {
@@ -195,6 +204,8 @@ export function renderGame(params: RenderParams): void {
     shakeOffset,
     time,
     triggeredOrbs,
+    waveTrail = [],
+    spiderBeams = [],
   } = params;
 
   const progress = Math.max(0, Math.min(1, player.x / level.length));
@@ -237,9 +248,15 @@ export function renderGame(params: RenderParams): void {
   // Parallax Layer 2 (Mid-distance neon wireframe pillars)
   drawParallaxLayer(ctx, cameraX * 0.35, 140, palette.accent, 0.11 + beatPulse * 0.05, 'pillar');
 
-  // 3. Ceiling bar (visible in Ship mode, inverted gravity, or subtly always at y = CEILING_TILES)
+  // 3. Ceiling bar (visible in aerial/flip modes, or subtly always at y = CEILING_TILES)
   const ceilingScreenY = worldToScreenY(CEILING_TILES);
-  const showStrongCeiling = player.mode === 'ship' || player.gravityDir === -1;
+  const showStrongCeiling =
+    player.mode === 'ship' ||
+    player.mode === 'ufo' ||
+    player.mode === 'wave' ||
+    player.mode === 'ball' ||
+    player.mode === 'spider' ||
+    player.gravityDir === -1;
   ctx.save();
   ctx.fillStyle = palette.ground;
   ctx.globalAlpha = showStrongCeiling ? 0.92 : 0.38;
@@ -361,7 +378,51 @@ export function renderGame(params: RenderParams): void {
     ctx.restore();
   }
 
-  // 10. Player (Cube or Ship)
+  // 9.5. Wave Neon Laser Trail & Spider Teleport Beams
+  if (waveTrail.length >= 2) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = custom.primaryColor;
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = custom.primaryColor;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    waveTrail.forEach((pt, idx) => {
+      const sx = worldToScreenX(pt.x);
+      const sy = worldToScreenY(pt.y);
+      if (idx === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const beam of spiderBeams) {
+    const bx = worldToScreenX(beam.x);
+    const by1 = worldToScreenY(beam.y1);
+    const by2 = worldToScreenY(beam.y2);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, beam.alpha);
+    ctx.shadowColor = '#b94dff';
+    ctx.shadowBlur = 20;
+    ctx.strokeStyle = '#b94dff';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(bx, by1);
+    ctx.lineTo(bx, by2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 10. Player (All 7 Modes)
   if (!player.dead) {
     const px = worldToScreenX(player.x + PLAYER_SIZE / 2);
     const py = worldToScreenY(player.y + PLAYER_SIZE / 2);
@@ -370,21 +431,217 @@ export function renderGame(params: RenderParams): void {
     ctx.shadowColor = custom.primaryColor;
     ctx.shadowBlur = 14 + beatPulse * 8;
 
-    if (player.mode === 'cube') {
-      ctx.rotate(player.rotation);
-      drawCubeIcon(ctx, TILE_SIZE * PLAYER_SIZE - 2, custom);
-    } else {
-      // Ship mode: tilt + neon jet chassis with mini cube pilot
-      ctx.rotate(player.rotation);
-      if (player.gravityDir === -1) {
-        ctx.scale(1, -1);
-      }
-      drawShip(ctx, custom);
+    switch (player.mode) {
+      case 'cube':
+        ctx.rotate(player.rotation);
+        drawCubeIcon(ctx, TILE_SIZE * PLAYER_SIZE - 2, custom);
+        break;
+      case 'ship':
+        ctx.rotate(player.rotation);
+        if (player.gravityDir === -1) ctx.scale(1, -1);
+        drawShip(ctx, custom);
+        break;
+      case 'ufo':
+        ctx.rotate(player.rotation * 0.5);
+        if (player.gravityDir === -1) ctx.scale(1, -1);
+        drawUFO(ctx, custom);
+        break;
+      case 'wave':
+        ctx.rotate(player.rotation);
+        drawWave(ctx, custom);
+        break;
+      case 'ball':
+        ctx.rotate(player.rotation);
+        drawBall(ctx, custom);
+        break;
+      case 'robot':
+        if (player.gravityDir === -1) ctx.scale(1, -1);
+        drawRobot(ctx, custom, time, player.onGround);
+        break;
+      case 'spider':
+        if (player.gravityDir === -1) ctx.scale(1, -1);
+        drawSpider(ctx, custom, time, player.onGround);
+        break;
     }
     ctx.restore();
   }
 
   ctx.restore();
+}
+
+function drawUFO(ctx: CanvasRenderingContext2D, custom: PlayerCustomization): void {
+  // Glass dome
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.28)';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, -4, 16, Math.PI, 0);
+  ctx.fill();
+  ctx.stroke();
+
+  // Mini cube pilot inside dome
+  ctx.save();
+  ctx.translate(0, -9);
+  drawCubeIcon(ctx, 16, custom);
+  ctx.restore();
+
+  // Saucer rim
+  ctx.fillStyle = custom.primaryColor;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 24, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Glowing bottom lights
+  ctx.fillStyle = custom.secondaryColor;
+  for (const lx of [-12, 0, 12]) {
+    ctx.beginPath();
+    ctx.arc(lx, 5, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawWave(ctx: CanvasRenderingContext2D, custom: PlayerCustomization): void {
+  // Iconic razor dart arrowhead
+  ctx.fillStyle = custom.primaryColor;
+  ctx.beginPath();
+  ctx.moveTo(22, 0);
+  ctx.lineTo(-16, -15);
+  ctx.lineTo(-9, 0);
+  ctx.lineTo(-16, 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Inner core stripe
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.beginPath();
+  ctx.moveTo(10, 0);
+  ctx.lineTo(-8, -6);
+  ctx.lineTo(-5, 0);
+  ctx.lineTo(-8, 6);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawBall(ctx: CanvasRenderingContext2D, custom: PlayerCustomization): void {
+  const r = 21;
+  // Spiked neon gear outer ring
+  ctx.fillStyle = custom.primaryColor;
+  ctx.beginPath();
+  const teeth = 8;
+  for (let i = 0; i < teeth * 2; i++) {
+    const ang = (i * Math.PI) / teeth;
+    const rad = i % 2 === 0 ? r + 3 : r - 3;
+    const x = Math.cos(ang) * rad;
+    const y = Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Dark inner core
+  ctx.fillStyle = '#090b18';
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Secondary neon hub
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawRobot(
+  ctx: CanvasRenderingContext2D,
+  custom: PlayerCustomization,
+  time: number,
+  onGround: boolean
+): void {
+  const stride = onGround ? Math.sin(time * 24) * 5 : 4;
+  // Legs
+  ctx.strokeStyle = custom.secondaryColor;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-6, 8);
+  ctx.lineTo(-8 + stride, 21);
+  ctx.moveTo(6, 8);
+  ctx.lineTo(8 - stride, 21);
+  ctx.stroke();
+
+  // Head/torso chassis
+  ctx.fillStyle = custom.primaryColor;
+  ctx.fillRect(-17, -20, 34, 28);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-17, -20, 34, 28);
+
+  // Glowing visor
+  ctx.fillStyle = '#090b18';
+  ctx.fillRect(-12, -13, 24, 11);
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.fillRect(-9, -10, 18, 5);
+}
+
+function drawSpider(
+  ctx: CanvasRenderingContext2D,
+  custom: PlayerCustomization,
+  time: number,
+  onGround: boolean
+): void {
+  const legBob = onGround ? Math.sin(time * 28) * 4 : 0;
+  // 4 mechanical arachnid legs
+  ctx.strokeStyle = custom.secondaryColor;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  const legs = [
+    [-10, 4, -22, 12 + legBob, -18, 22],
+    [-4, 6, -12, 15 - legBob, -8, 22],
+    [4, 6, 12, 15 + legBob, 8, 22],
+    [10, 4, 22, 12 - legBob, 18, 22],
+  ];
+  for (const [x1, y1, mx, my, x2, y2] of legs) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Angular spider body
+  ctx.fillStyle = custom.primaryColor;
+  ctx.beginPath();
+  ctx.moveTo(20, -2);
+  ctx.lineTo(10, -16);
+  ctx.lineTo(-14, -14);
+  ctx.lineTo(-20, 0);
+  ctx.lineTo(-10, 10);
+  ctx.lineTo(14, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Glowing visor eye
+  ctx.fillStyle = '#090b18';
+  ctx.beginPath();
+  ctx.arc(6, -4, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = custom.secondaryColor;
+  ctx.beginPath();
+  ctx.arc(7, -4, 3.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawShip(ctx: CanvasRenderingContext2D, custom: PlayerCustomization): void {
@@ -636,19 +893,85 @@ function drawObstacle(
       break;
     }
 
+    case 'slope_up':
+    case 'slope_down':
+    case 'slope_up_ceil':
+    case 'slope_down_ceil': {
+      ctx.fillStyle = '#101633';
+      ctx.beginPath();
+      if (obs.type === 'slope_up') {
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else if (obs.type === 'slope_down') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yBottom);
+        ctx.lineTo(x, yBottom);
+      } else if (obs.type === 'slope_up_ceil') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yTop);
+        ctx.lineTo(x, yBottom);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Bright diagonal riding surface highlight
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (obs.type === 'slope_up') {
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x + w, yTop);
+      } else if (obs.type === 'slope_down') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else if (obs.type === 'slope_up_ceil') {
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x + w, yBottom);
+      } else {
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x + w, yTop);
+      }
+      ctx.stroke();
+      break;
+    }
+
     case 'portal_ship':
     case 'portal_cube':
+    case 'portal_ufo':
+    case 'portal_wave':
+    case 'portal_ball':
+    case 'portal_robot':
+    case 'portal_spider':
     case 'portal_gravity_invert':
     case 'portal_gravity_normal': {
       const colors: Record<string, string> = {
         portal_ship: '#ff38b8',
         portal_cube: '#10ff88',
+        portal_ufo: '#ff9f1c',
+        portal_wave: '#00f0ff',
+        portal_ball: '#ff4fd8',
+        portal_robot: '#e2e8f0',
+        portal_spider: '#b94dff',
         portal_gravity_invert: '#ffe600',
         portal_gravity_normal: '#00d4ff',
       };
       const labels: Record<string, string> = {
         portal_ship: 'SHIP',
         portal_cube: 'CUBE',
+        portal_ufo: 'UFO',
+        portal_wave: 'WAVE',
+        portal_ball: 'BALL',
+        portal_robot: 'ROBOT',
+        portal_spider: 'SPIDER',
         portal_gravity_invert: '▲ GRAV',
         portal_gravity_normal: '▼ GRAV',
       };

@@ -14,6 +14,9 @@ import {
   spikeHitsPlayer,
 } from './collision';
 import {
+  BALL_GRAVITY,
+  BALL_MAX_FALL_VEL,
+  BALL_ROTATION_SPEED,
   CEILING_TILES,
   CUBE_GRAVITY,
   CUBE_JUMP_VEL,
@@ -30,12 +33,21 @@ import {
   PAD_YELLOW_VEL,
   PLAYER_SIZE,
   RESPAWN_DELAY,
+  ROBOT_BOOST_ACCEL,
+  ROBOT_GRAVITY,
+  ROBOT_JUMP_INITIAL_VEL,
+  ROBOT_MAX_BOOST_TIME,
   SHIP_GRAVITY,
   SHIP_MAX_VEL,
   SHIP_THRUST,
+  SPIDER_GRAVITY,
+  SPIDER_MAX_FALL_VEL,
+  UFO_GRAVITY,
+  UFO_JUMP_VEL,
+  UFO_MAX_FALL_VEL,
 } from './constants';
 import { ParticleSystem } from './particles';
-import { renderGame } from './renderer';
+import { renderGame, type SpiderBeam } from './renderer';
 
 export interface GameEngineCallbacks {
   onHUDUpdate: (hud: GameHUDState) => void;
@@ -55,6 +67,8 @@ export class GameEngine {
   private player: PlayerState;
   private checkpoints: Checkpoint[] = [];
   private triggeredIndices = new Set<number>();
+  private waveTrail: { x: number; y: number }[] = [];
+  private spiderBeams: SpiderBeam[] = [];
 
   private practiceMode: boolean;
   private startX: number;
@@ -63,7 +77,9 @@ export class GameEngine {
   private paused = false;
 
   private inputHeld = false;
+  private justPressed = false;
   private orbBuffer = false;
+  private robotBoostTimer = 0;
 
   private rafId: number | null = null;
   private lastTimestamp = 0;
@@ -102,14 +118,15 @@ export class GameEngine {
 
   private createInitialPlayer(): PlayerState {
     const startMode = this.level.startMode ?? 'cube';
+    const aerial = startMode === 'ship' || startMode === 'ufo' || startMode === 'wave';
     return {
       x: this.startX,
-      y: startMode === 'ship' ? 3 : 0,
+      y: aerial ? 3 : 0,
       vy: 0,
       rotation: 0,
       mode: startMode,
       gravityDir: 1,
-      onGround: startMode === 'cube',
+      onGround: !aerial,
       dead: false,
       won: false,
     };
@@ -173,6 +190,7 @@ export class GameEngine {
   public pressInput(): void {
     soundEngine.unlock();
     if (!this.inputHeld) {
+      this.justPressed = true;
       this.orbBuffer = true;
     }
     this.inputHeld = true;
@@ -181,6 +199,7 @@ export class GameEngine {
   public releaseInput(): void {
     this.inputHeld = false;
     this.orbBuffer = false;
+    this.robotBoostTimer = 0;
   }
 
   public placeCheckpoint(): void {
@@ -207,6 +226,10 @@ export class GameEngine {
   private respawnAtStartOrCheckpoint(forceStart = false): void {
     this.triggeredIndices.clear();
     this.particles.clear();
+    this.waveTrail = [];
+    this.spiderBeams = [];
+    this.robotBoostTimer = 0;
+    this.justPressed = false;
     this.respawnTimer = 0;
 
     if (!forceStart && this.practiceMode && this.checkpoints.length > 0) {
@@ -244,9 +267,48 @@ export class GameEngine {
     this.rafId = requestAnimationFrame(this.loop);
   };
 
+  private findSpiderTargetY(dir: 1 | -1): number {
+    // dir = -1 means teleporting UPWARD toward ceiling or underside of a block
+    // dir = 1 means teleporting DOWNWARD toward floor or top of a block
+    const pLeft = this.player.x + 0.1;
+    const pRight = this.player.x + PLAYER_SIZE - 0.1;
+
+    if (dir === -1) {
+      let bestY = CEILING_TILES - PLAYER_SIZE;
+      for (const obs of this.level.obstacles) {
+        if (obs.type !== 'block' && obs.type !== 'platform') continue;
+        const ow = obs.w ?? 1;
+        if (obs.x + ow <= pLeft || obs.x >= pRight) continue;
+        if (obs.y >= this.player.y + PLAYER_SIZE - 0.1) {
+          bestY = Math.min(bestY, obs.y - PLAYER_SIZE);
+        }
+      }
+      return Math.max(0, bestY);
+    } else {
+      let bestY = 0;
+      for (const obs of this.level.obstacles) {
+        if (obs.type !== 'block' && obs.type !== 'platform') continue;
+        const ow = obs.w ?? 1;
+        const oh = obs.h ?? 1;
+        if (obs.x + ow <= pLeft || obs.x >= pRight) continue;
+        const top = obs.y + oh;
+        if (top <= this.player.y + 0.1) {
+          bestY = Math.max(bestY, top);
+        }
+      }
+      return Math.min(CEILING_TILES - PLAYER_SIZE, bestY);
+    }
+  }
+
   private fixedUpdate(dt: number): void {
     this.elapsedTime += dt;
     this.particles.update(dt);
+
+    // Fade spider beams
+    for (let i = this.spiderBeams.length - 1; i >= 0; i--) {
+      this.spiderBeams[i].alpha -= dt * 4.2;
+      if (this.spiderBeams[i].alpha <= 0) this.spiderBeams.splice(i, 1);
+    }
 
     if (this.shakeTimer > 0) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
@@ -267,33 +329,124 @@ export class GameEngine {
 
     const speed = getTilesPerSecond(this.level.bpm, this.level.speedMultiplier ?? 1.0);
     const prevY = this.player.y;
+    const pressedThisTick = this.justPressed;
+    this.justPressed = false;
 
     // Horizontal motion
     this.player.x += speed * dt;
 
-    // Vertical physics depending on mode
-    if (this.player.mode === 'cube') {
-      // Auto-bunny-hop when holding jump on ground
-      if (this.inputHeld && this.player.onGround) {
-        this.player.vy = CUBE_JUMP_VEL * this.player.gravityDir;
-        this.player.onGround = false;
-        this.orbBuffer = false;
-        soundEngine.playJump();
+    // Vertical physics per mode
+    switch (this.player.mode) {
+      case 'cube': {
+        if (this.inputHeld && this.player.onGround) {
+          this.player.vy = CUBE_JUMP_VEL * this.player.gravityDir;
+          this.player.onGround = false;
+          this.orbBuffer = false;
+          soundEngine.playJump();
+        }
+        this.player.vy += CUBE_GRAVITY * this.player.gravityDir * dt;
+        this.player.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, this.player.vy));
+        this.player.y += this.player.vy * dt;
+        break;
       }
 
-      this.player.vy += CUBE_GRAVITY * this.player.gravityDir * dt;
-      this.player.vy = Math.max(
-        -CUBE_MAX_FALL_VEL,
-        Math.min(CUBE_MAX_FALL_VEL, this.player.vy)
-      );
-      this.player.y += this.player.vy * dt;
-    } else {
-      // Ship mode: gravity + continuous thrust while holding
-      const grav = SHIP_GRAVITY * this.player.gravityDir;
-      const thrust = this.inputHeld ? SHIP_THRUST * this.player.gravityDir : 0;
-      this.player.vy += (grav + thrust) * dt;
-      this.player.vy = Math.max(-SHIP_MAX_VEL, Math.min(SHIP_MAX_VEL, this.player.vy));
-      this.player.y += this.player.vy * dt;
+      case 'ship': {
+        const grav = SHIP_GRAVITY * this.player.gravityDir;
+        const thrust = this.inputHeld ? SHIP_THRUST * this.player.gravityDir : 0;
+        this.player.vy += (grav + thrust) * dt;
+        this.player.vy = Math.max(-SHIP_MAX_VEL, Math.min(SHIP_MAX_VEL, this.player.vy));
+        this.player.y += this.player.vy * dt;
+        break;
+      }
+
+      case 'ufo': {
+        if (pressedThisTick) {
+          this.player.vy = UFO_JUMP_VEL * this.player.gravityDir;
+          this.player.onGround = false;
+          this.orbBuffer = false;
+          soundEngine.playJump();
+          this.particles.spawnRingBurst(
+            this.player.x + 0.5,
+            this.player.y + (this.player.gravityDir === 1 ? 0.1 : 0.9),
+            '#ff9f1c'
+          );
+        }
+        this.player.vy += UFO_GRAVITY * this.player.gravityDir * dt;
+        this.player.vy = Math.max(-UFO_MAX_FALL_VEL, Math.min(UFO_MAX_FALL_VEL, this.player.vy));
+        this.player.y += this.player.vy * dt;
+        break;
+      }
+
+      case 'wave': {
+        // Strict 45-degree diagonal movement!
+        const dirSign = this.inputHeld ? 1 : -1;
+        this.player.vy = speed * dirSign * this.player.gravityDir;
+        this.player.y += this.player.vy * dt;
+        break;
+      }
+
+      case 'ball': {
+        if (pressedThisTick && this.player.onGround) {
+          this.player.gravityDir = this.player.gravityDir === 1 ? -1 : 1;
+          this.player.vy = 2.5 * this.player.gravityDir;
+          this.player.onGround = false;
+          this.orbBuffer = false;
+          soundEngine.playPortal();
+          this.particles.spawnRingBurst(this.player.x + 0.5, this.player.y + 0.5, '#ff4fd8');
+        }
+        this.player.vy += BALL_GRAVITY * this.player.gravityDir * dt;
+        this.player.vy = Math.max(-BALL_MAX_FALL_VEL, Math.min(BALL_MAX_FALL_VEL, this.player.vy));
+        this.player.y += this.player.vy * dt;
+        break;
+      }
+
+      case 'robot': {
+        if (this.inputHeld && this.player.onGround) {
+          this.player.vy = ROBOT_JUMP_INITIAL_VEL * this.player.gravityDir;
+          this.player.onGround = false;
+          this.robotBoostTimer = ROBOT_MAX_BOOST_TIME;
+          this.orbBuffer = false;
+          soundEngine.playJump();
+        } else if (this.inputHeld && this.robotBoostTimer > 0) {
+          this.player.vy += ROBOT_BOOST_ACCEL * this.player.gravityDir * dt;
+          this.robotBoostTimer = Math.max(0, this.robotBoostTimer - dt);
+        } else {
+          this.robotBoostTimer = 0;
+        }
+        this.player.vy += ROBOT_GRAVITY * this.player.gravityDir * dt;
+        this.player.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, this.player.vy));
+        this.player.y += this.player.vy * dt;
+        break;
+      }
+
+      case 'spider': {
+        if (pressedThisTick && this.player.onGround) {
+          const newDir: 1 | -1 = this.player.gravityDir === 1 ? -1 : 1;
+          const startY = this.player.y + 0.5;
+          const targetY = this.findSpiderTargetY(newDir);
+          this.player.gravityDir = newDir;
+          this.player.y = targetY;
+          this.player.vy = 0;
+          this.player.onGround = true;
+          this.orbBuffer = false;
+          this.spiderBeams.push({
+            x: this.player.x + 0.5,
+            y1: startY,
+            y2: targetY + 0.5,
+            alpha: 1,
+          });
+          soundEngine.playOrb();
+          this.particles.spawnRingBurst(this.player.x + 0.5, targetY + 0.5, '#b94dff');
+        } else {
+          this.player.vy += SPIDER_GRAVITY * this.player.gravityDir * dt;
+          this.player.vy = Math.max(
+            -SPIDER_MAX_FALL_VEL,
+            Math.min(SPIDER_MAX_FALL_VEL, this.player.vy)
+          );
+          this.player.y += this.player.vy * dt;
+        }
+        break;
+      }
     }
 
     // Reset onGround before resolving surfaces
@@ -302,22 +455,18 @@ export class GameEngine {
     // Floor boundary (y = 0)
     if (this.player.y <= 0) {
       this.player.y = 0;
+      this.player.vy = Math.max(0, this.player.vy);
       if (this.player.gravityDir === 1) {
-        this.player.vy = Math.max(0, this.player.vy);
         this.player.onGround = true;
-      } else {
-        this.player.vy = Math.max(0, this.player.vy);
       }
     }
 
     // Ceiling boundary (y = CEILING_TILES)
     if (this.player.y + PLAYER_SIZE >= CEILING_TILES) {
       this.player.y = CEILING_TILES - PLAYER_SIZE;
+      this.player.vy = Math.min(0, this.player.vy);
       if (this.player.gravityDir === -1) {
-        this.player.vy = Math.min(0, this.player.vy);
         this.player.onGround = true;
-      } else {
-        this.player.vy = Math.min(0, this.player.vy);
       }
     }
 
@@ -325,26 +474,39 @@ export class GameEngine {
     this.resolveObstacles(prevY);
     if (this.player.dead) return;
 
-    // Rotation update
-    if (this.player.mode === 'cube') {
-      if (this.player.onGround) {
-        // Snap smoothly to nearest 90 degrees
-        const snapTarget = Math.round(this.player.rotation / (Math.PI / 2)) * (Math.PI / 2);
-        const diff = snapTarget - this.player.rotation;
-        this.player.rotation += diff * Math.min(1, dt * 28);
-        if (Math.abs(diff) < 0.02) this.player.rotation = snapTarget;
-      } else {
-        this.player.rotation += CUBE_ROTATION_SPEED * this.player.gravityDir * dt;
+    // Record Wave zig-zag trail
+    if (this.player.mode === 'wave') {
+      const lastPt = this.waveTrail[this.waveTrail.length - 1];
+      const cx = this.player.x + 0.5;
+      const cy = this.player.y + 0.5;
+      if (!lastPt || Math.hypot(cx - lastPt.x, cy - lastPt.y) > 0.14) {
+        this.waveTrail.push({ x: cx, y: cy });
       }
-    } else {
-      // Ship tilts smoothly with vertical velocity
-      const targetAngle = Math.max(-0.55, Math.min(0.55, -this.player.vy / 18));
-      this.player.rotation += (targetAngle - this.player.rotation) * Math.min(1, dt * 14);
+      // Trim old points off-screen
+      const cutoffX = this.player.x - 10;
+      while (this.waveTrail.length > 0 && this.waveTrail[0].x < cutoffX) {
+        this.waveTrail.shift();
+      }
+    } else if (this.waveTrail.length > 0) {
+      const cutoffX = this.player.x - 10;
+      while (this.waveTrail.length > 0 && this.waveTrail[0].x < cutoffX) {
+        this.waveTrail.shift();
+      }
     }
+
+    // Rotation update per mode
+    this.updatePlayerRotation(dt, speed);
 
     // Trail particles
     this.trailTimer += dt;
-    if (this.player.mode === 'cube' && this.player.onGround && this.trailTimer >= 0.028) {
+    if (
+      (this.player.mode === 'cube' ||
+        this.player.mode === 'ball' ||
+        this.player.mode === 'robot' ||
+        this.player.mode === 'spider') &&
+      this.player.onGround &&
+      this.trailTimer >= 0.028
+    ) {
       this.trailTimer = 0;
       this.particles.spawnGroundTrail(
         this.player.x,
@@ -352,7 +514,10 @@ export class GameEngine {
         this.custom.primaryColor,
         this.player.gravityDir
       );
-    } else if (this.player.mode === 'ship' && this.trailTimer >= 0.022) {
+    } else if (
+      (this.player.mode === 'ship' || this.player.mode === 'ufo') &&
+      this.trailTimer >= 0.024
+    ) {
       this.trailTimer = 0;
       this.particles.spawnShipTrail(
         this.player.x,
@@ -380,7 +545,7 @@ export class GameEngine {
       return;
     }
 
-    // Throttled HUD update (~15Hz for React UI while Canvas runs at 60-144Hz)
+    // Throttled HUD update
     this.hudEmitTimer += dt;
     if (this.hudEmitTimer >= 0.065) {
       this.hudEmitTimer = 0;
@@ -389,14 +554,53 @@ export class GameEngine {
     }
   }
 
+  private updatePlayerRotation(dt: number, speed: number): void {
+    switch (this.player.mode) {
+      case 'cube': {
+        if (this.player.onGround) {
+          const snapTarget = Math.round(this.player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+          const diff = snapTarget - this.player.rotation;
+          this.player.rotation += diff * Math.min(1, dt * 28);
+          if (Math.abs(diff) < 0.02) this.player.rotation = snapTarget;
+        } else {
+          this.player.rotation += CUBE_ROTATION_SPEED * this.player.gravityDir * dt;
+        }
+        break;
+      }
+      case 'ball': {
+        this.player.rotation += BALL_ROTATION_SPEED * this.player.gravityDir * dt;
+        break;
+      }
+      case 'ship':
+      case 'ufo': {
+        const targetAngle = Math.max(-0.55, Math.min(0.55, -this.player.vy / 18));
+        this.player.rotation += (targetAngle - this.player.rotation) * Math.min(1, dt * 14);
+        break;
+      }
+      case 'wave': {
+        const targetAngle = Math.atan2(-this.player.vy, speed);
+        this.player.rotation += (targetAngle - this.player.rotation) * Math.min(1, dt * 24);
+        break;
+      }
+      case 'robot':
+      case 'spider': {
+        this.player.rotation += (0 - this.player.rotation) * Math.min(1, dt * 18);
+        break;
+      }
+    }
+  }
+
   private resolveObstacles(prevY: number): void {
     const pSolid = getPlayerSolidRect(this.player);
     const pHazard = getPlayerHazardRect(this.player);
+    const canSlideBothSides =
+      this.player.mode === 'ship' ||
+      this.player.mode === 'ufo' ||
+      this.player.mode === 'wave';
 
     for (let i = 0; i < this.level.obstacles.length; i++) {
       const obs = this.level.obstacles[i];
       const ow = obs.w ?? 1;
-      // Fast horizontal broad-phase cull
       if (obs.x > this.player.x + 2.5 || obs.x + ow < this.player.x - 1.5) {
         continue;
       }
@@ -411,21 +615,19 @@ export class GameEngine {
           const obsTop = oRect.y + oRect.h;
           const obsBottom = oRect.y;
 
-          // Check safe top landing
-          const landedOnTop = prevY >= obsTop - 0.3 && this.player.vy <= 0.5;
-          // Check safe underside landing (inverted gravity or ship sliding)
+          const landedOnTop = prevY >= obsTop - 0.34 && this.player.vy <= 1.2;
           const landedOnBottom =
-            prevY + PLAYER_SIZE <= obsBottom + 0.3 && this.player.vy >= -0.5;
+            prevY + PLAYER_SIZE <= obsBottom + 0.34 && this.player.vy >= -1.2;
 
-          if (this.player.mode === 'ship') {
+          if (canSlideBothSides) {
             if (landedOnTop) {
               this.player.y = obsTop;
-              this.player.vy = 0;
+              this.player.vy = Math.max(0, this.player.vy);
               this.player.onGround = this.player.gravityDir === 1;
               pSolid.y = this.player.y;
             } else if (landedOnBottom) {
               this.player.y = obsBottom - PLAYER_SIZE;
-              this.player.vy = 0;
+              this.player.vy = Math.min(0, this.player.vy);
               this.player.onGround = this.player.gravityDir === -1;
               pSolid.y = this.player.y;
             } else {
@@ -433,7 +635,6 @@ export class GameEngine {
               return;
             }
           } else {
-            // Cube mode
             if (this.player.gravityDir === 1 && landedOnTop) {
               this.player.y = obsTop;
               this.player.vy = 0;
@@ -443,6 +644,94 @@ export class GameEngine {
               this.player.y = obsBottom - PLAYER_SIZE;
               this.player.vy = 0;
               this.player.onGround = true;
+              pSolid.y = this.player.y;
+            } else {
+              this.killPlayer();
+              return;
+            }
+          }
+          break;
+        }
+
+        case 'slope_up': {
+          if (!rectsOverlap(pSolid, oRect)) break;
+          const sampleX = Math.max(
+            oRect.x,
+            Math.min(oRect.x + oRect.w, this.player.x + PLAYER_SIZE * 0.78)
+          );
+          const t = (sampleX - oRect.x) / oRect.w;
+          const surfY = oRect.y + t * oRect.h;
+          if (this.player.y < surfY) {
+            if (prevY >= surfY - 0.75 || canSlideBothSides) {
+              this.player.y = surfY;
+              this.player.vy = Math.max(0, this.player.vy);
+              if (this.player.gravityDir === 1) this.player.onGround = true;
+              pSolid.y = this.player.y;
+            } else {
+              this.killPlayer();
+              return;
+            }
+          }
+          break;
+        }
+
+        case 'slope_down': {
+          if (!rectsOverlap(pSolid, oRect)) break;
+          const sampleX = Math.max(
+            oRect.x,
+            Math.min(oRect.x + oRect.w, this.player.x + PLAYER_SIZE * 0.22)
+          );
+          const t = (sampleX - oRect.x) / oRect.w;
+          const surfY = oRect.y + (1 - t) * oRect.h;
+          if (this.player.y < surfY) {
+            if (prevY >= surfY - 0.75 || canSlideBothSides) {
+              this.player.y = surfY;
+              this.player.vy = Math.max(0, this.player.vy);
+              if (this.player.gravityDir === 1) this.player.onGround = true;
+              pSolid.y = this.player.y;
+            } else {
+              this.killPlayer();
+              return;
+            }
+          }
+          break;
+        }
+
+        case 'slope_up_ceil': {
+          if (!rectsOverlap(pSolid, oRect)) break;
+          const sampleX = Math.max(
+            oRect.x,
+            Math.min(oRect.x + oRect.w, this.player.x + PLAYER_SIZE * 0.78)
+          );
+          const t = (sampleX - oRect.x) / oRect.w;
+          const ceilY = oRect.y + (1 - t) * oRect.h;
+          if (this.player.y + PLAYER_SIZE > ceilY) {
+            if (prevY + PLAYER_SIZE <= ceilY + 0.75 || canSlideBothSides) {
+              this.player.y = ceilY - PLAYER_SIZE;
+              this.player.vy = Math.min(0, this.player.vy);
+              if (this.player.gravityDir === -1) this.player.onGround = true;
+              pSolid.y = this.player.y;
+            } else {
+              this.killPlayer();
+              return;
+            }
+          }
+          break;
+        }
+
+        case 'slope_down_ceil': {
+          if (!rectsOverlap(pSolid, oRect)) break;
+          const sampleX = Math.max(
+            oRect.x,
+            Math.min(oRect.x + oRect.w, this.player.x + PLAYER_SIZE * 0.22)
+          );
+          const t = (sampleX - oRect.x) / oRect.w;
+          const ceilY = oRect.y + t * oRect.h;
+          if (this.player.y + PLAYER_SIZE > ceilY) {
+            if (prevY + PLAYER_SIZE <= ceilY + 0.75 || canSlideBothSides) {
+              this.player.y = ceilY - PLAYER_SIZE;
+              this.player.vy = Math.min(0, this.player.vy);
+              if (this.player.gravityDir === -1) this.player.onGround = true;
               pSolid.y = this.player.y;
             } else {
               this.killPlayer();
@@ -490,7 +779,6 @@ export class GameEngine {
         case 'orb_yellow':
         case 'orb_pink': {
           if (this.triggeredIndices.has(i)) break;
-          // Generous orb activation radius
           const orbRect = {
             x: oRect.x - 0.25,
             y: oRect.y - 0.25,
@@ -515,6 +803,11 @@ export class GameEngine {
 
         case 'portal_ship':
         case 'portal_cube':
+        case 'portal_ufo':
+        case 'portal_wave':
+        case 'portal_ball':
+        case 'portal_robot':
+        case 'portal_spider':
         case 'portal_gravity_invert':
         case 'portal_gravity_normal': {
           if (this.triggeredIndices.has(i)) break;
@@ -522,21 +815,49 @@ export class GameEngine {
             this.triggeredIndices.add(i);
             soundEngine.playPortal();
             let ringColor = '#00f0ff';
-            if (obs.type === 'portal_ship') {
-              this.player.mode = 'ship';
-              this.player.vy *= 0.4;
-              ringColor = '#ff38b8';
-            } else if (obs.type === 'portal_cube') {
-              this.player.mode = 'cube';
-              ringColor = '#10ff88';
-            } else if (obs.type === 'portal_gravity_invert') {
-              this.player.gravityDir = -1;
-              this.player.vy = Math.max(this.player.vy, 6);
-              ringColor = '#ffe600';
-            } else if (obs.type === 'portal_gravity_normal') {
-              this.player.gravityDir = 1;
-              this.player.vy = Math.min(this.player.vy, -6);
-              ringColor = '#00d4ff';
+            switch (obs.type) {
+              case 'portal_ship':
+                this.player.mode = 'ship';
+                this.player.vy *= 0.4;
+                ringColor = '#ff38b8';
+                break;
+              case 'portal_cube':
+                this.player.mode = 'cube';
+                ringColor = '#10ff88';
+                break;
+              case 'portal_ufo':
+                this.player.mode = 'ufo';
+                this.player.vy *= 0.4;
+                ringColor = '#ff9f1c';
+                break;
+              case 'portal_wave':
+                this.player.mode = 'wave';
+                this.waveTrail = [{ x: this.player.x + 0.5, y: this.player.y + 0.5 }];
+                ringColor = '#00f0ff';
+                break;
+              case 'portal_ball':
+                this.player.mode = 'ball';
+                ringColor = '#ff4fd8';
+                break;
+              case 'portal_robot':
+                this.player.mode = 'robot';
+                this.robotBoostTimer = 0;
+                ringColor = '#e2e8f0';
+                break;
+              case 'portal_spider':
+                this.player.mode = 'spider';
+                ringColor = '#b94dff';
+                break;
+              case 'portal_gravity_invert':
+                this.player.gravityDir = -1;
+                this.player.vy = Math.max(this.player.vy, 6);
+                ringColor = '#ffe600';
+                break;
+              case 'portal_gravity_normal':
+                this.player.gravityDir = 1;
+                this.player.vy = Math.min(this.player.vy, -6);
+                ringColor = '#00d4ff';
+                break;
             }
             this.particles.spawnRingBurst(
               oRect.x + oRect.w * 0.5,
@@ -586,6 +907,8 @@ export class GameEngine {
       shakeOffset,
       time: this.elapsedTime,
       triggeredOrbs: this.triggeredIndices,
+      waveTrail: this.waveTrail,
+      spiderBeams: this.spiderBeams,
     });
   }
 

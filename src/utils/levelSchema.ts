@@ -65,14 +65,33 @@ const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
   'platform',
   'spike',
   'spike_down',
+  'slope_up',
+  'slope_down',
+  'slope_up_ceil',
+  'slope_down_ceil',
   'pad_yellow',
   'pad_pink',
   'orb_yellow',
   'orb_pink',
   'portal_ship',
   'portal_cube',
+  'portal_ufo',
+  'portal_wave',
+  'portal_ball',
+  'portal_robot',
+  'portal_spider',
   'portal_gravity_invert',
   'portal_gravity_normal',
+]);
+
+const VALID_START_MODES = new Set([
+  'cube',
+  'ship',
+  'ufo',
+  'wave',
+  'ball',
+  'robot',
+  'spider',
 ]);
 
 export function createDefaultCustomLevel(): LevelData {
@@ -179,7 +198,10 @@ export function validateLevelJson(rawText: string): ValidationResult {
       ? obj.difficulty
       : 'Orta';
 
-  const startMode = obj.startMode === 'ship' ? 'ship' : 'cube';
+  const startMode =
+    typeof obj.startMode === 'string' && VALID_START_MODES.has(obj.startMode)
+      ? (obj.startMode as LevelData['startMode'])
+      : 'cube';
   const musicTheme =
     obj.musicTheme === 'synthwave' ||
     obj.musicTheme === 'cyberpunk' ||

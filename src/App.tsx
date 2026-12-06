@@ -94,11 +94,13 @@ export default function App() {
         <MainMenu
           custom={custom}
           muted={muted}
+          featuredModeLevels={LEVELS.slice(3)}
           onToggleMute={handleToggleMute}
           onPlay={() => {
             soundEngine.unlock();
             setScreen('levels');
           }}
+          onQuickPlayLevel={(lvl) => handleSelectLevel(lvl, false)}
           onOpenCustomize={() => setShowCustomize(true)}
           onOpenEditor={() => handleOpenEditor(null)}
         />

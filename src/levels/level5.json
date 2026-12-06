@@ -1,0 +1,77 @@
+{
+  "id": "yercekimi-kuresi",
+  "name": "Yerçekimi Küresi",
+  "subtitle": "Ball ile yerçekimi çevirme, Robot değişken zıplama ve slopelar",
+  "difficulty": "Orta",
+  "bpm": 136,
+  "length": 315,
+  "speedMultiplier": 1.0,
+  "startMode": "ball",
+  "musicTheme": "synthwave",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#24052e", "bgBottom": "#4a0c59", "accent": "#ff4fd8", "ground": "#1c0424" },
+    { "at": 0.5, "bgTop": "#0f172a", "bgBottom": "#1e293b", "accent": "#38bdf8", "ground": "#0c1324" },
+    { "at": 1.0, "bgTop": "#2e061e", "bgBottom": "#5c0d3a", "accent": "#ff2a85", "ground": "#240517" }
+  ],
+  "obstacles": [
+    { "type": "spike", "x": 18, "y": 0 },
+    { "type": "spike", "x": 19, "y": 0 },
+    { "type": "spike", "x": 20, "y": 0 },
+
+    { "type": "spike_down", "x": 32, "y": 9 },
+    { "type": "spike_down", "x": 33, "y": 9 },
+    { "type": "spike_down", "x": 34, "y": 9 },
+
+    { "type": "block", "x": 45, "y": 0, "w": 5, "h": 2 },
+    { "type": "spike", "x": 50, "y": 0 },
+    { "type": "spike", "x": 51, "y": 0 },
+    { "type": "spike", "x": 52, "y": 0 },
+
+    { "type": "block", "x": 62, "y": 7.5, "w": 6, "h": 2.5 },
+    { "type": "spike_down", "x": 68, "y": 9 },
+    { "type": "spike_down", "x": 69, "y": 9 },
+
+    { "type": "slope_up", "x": 78, "y": 0, "w": 3, "h": 2.5 },
+    { "type": "block", "x": 81, "y": 0, "w": 5, "h": 2.5 },
+    { "type": "spike", "x": 86, "y": 0 },
+    { "type": "spike", "x": 87, "y": 0 },
+
+    { "type": "platform", "x": 96, "y": 5.5, "w": 7, "h": 1 },
+    { "type": "spike_down", "x": 103, "y": 9 },
+    { "type": "spike_down", "x": 104, "y": 9 },
+    { "type": "spike", "x": 114, "y": 0 },
+    { "type": "spike", "x": 115, "y": 0 },
+
+    { "type": "portal_robot", "x": 126, "y": 0.5, "w": 1.4, "h": 9.0 },
+    { "type": "portal_gravity_normal", "x": 129, "y": 0.5, "w": 1.4, "h": 9.0 },
+
+    { "type": "spike", "x": 144, "y": 0 },
+    { "type": "block", "x": 152, "y": 0, "w": 3, "h": 2 },
+    { "type": "block", "x": 160, "y": 0, "w": 3, "h": 3.2 },
+    { "type": "spike", "x": 163, "y": 0 },
+    { "type": "spike", "x": 164, "y": 0 },
+
+    { "type": "slope_up", "x": 172, "y": 0, "w": 3, "h": 2 },
+    { "type": "block", "x": 175, "y": 0, "w": 4, "h": 2 },
+    { "type": "platform", "x": 184, "y": 4.2, "w": 5, "h": 1 },
+    { "type": "spike", "x": 182, "y": 0 },
+    { "type": "spike", "x": 183, "y": 0 },
+
+    { "type": "block", "x": 196, "y": 0, "w": 3, "h": 1.5 },
+    { "type": "block", "x": 204, "y": 0, "w": 3, "h": 3.5 },
+    { "type": "platform", "x": 213, "y": 5.0, "w": 5, "h": 1 },
+    { "type": "slope_down", "x": 218, "y": 2, "w": 4, "h": 3 },
+
+    { "type": "portal_ball", "x": 232, "y": 1.0, "w": 1.4, "h": 4.5 },
+
+    { "type": "spike", "x": 246, "y": 0 },
+    { "type": "spike", "x": 247, "y": 0 },
+    { "type": "spike_down", "x": 258, "y": 9 },
+    { "type": "spike_down", "x": 259, "y": 9 },
+    { "type": "slope_up", "x": 270, "y": 0, "w": 4, "h": 3 },
+    { "type": "block", "x": 274, "y": 0, "w": 5, "h": 3 },
+    { "type": "slope_down", "x": 279, "y": 0, "w": 4, "h": 3 },
+    { "type": "spike", "x": 292, "y": 0 },
+    { "type": "spike", "x": 293, "y": 0 }
+  ]
+}

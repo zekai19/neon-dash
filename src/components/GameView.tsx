@@ -155,7 +155,19 @@ export function GameView({
           {/* Left Badges */}
           <div className="flex items-center gap-2">
             <span className="rounded-lg border border-cyan-400/35 bg-[#070b22]/80 px-2.5 py-1 font-display text-xs font-bold text-cyan-300 backdrop-blur">
-              {hud.mode === 'cube' ? 'KÜP' : 'GEMİ'}
+              {hud.mode === 'cube'
+                ? 'KÜP'
+                : hud.mode === 'ship'
+                  ? 'GEMİ'
+                  : hud.mode === 'ufo'
+                    ? 'UFO'
+                    : hud.mode === 'wave'
+                      ? 'WAVE'
+                      : hud.mode === 'ball'
+                        ? 'BALL'
+                        : hud.mode === 'robot'
+                          ? 'ROBOT'
+                          : 'SPIDER'}
             </span>
             <span
               className={`rounded-lg border px-2.5 py-1 font-display text-xs font-bold backdrop-blur ${
