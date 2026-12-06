@@ -52,6 +52,11 @@ export default function App() {
 
   const handleProgress = useCallback(
     (percent: number, practice: boolean, incrementAttempt = false) => {
+      const prev = getLevelProgress(activeLevel.id);
+      const changed =
+        incrementAttempt ||
+        (practice ? percent > prev.practiceBestPercent : percent > prev.bestPercent);
+      if (!changed) return;
       updateLevelProgress(activeLevel.id, percent, practice, incrementAttempt);
       setProgressMap(loadAllProgress());
     },

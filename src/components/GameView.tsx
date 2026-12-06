@@ -46,6 +46,9 @@ export function GameView({
   const engineRef = useRef<GameEngine | null>(null);
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
+  const initialBestPercentRef = useRef(initialBestPercent);
+  const customRef = useRef(custom);
+  customRef.current = custom;
 
   const [hud, setHud] = useState<GameHUDState>({
     progress: 0,
@@ -66,9 +69,9 @@ export function GameView({
     const engine = new GameEngine(
       canvas,
       level,
-      custom,
+      customRef.current,
       initialPracticeMode,
-      initialBestPercent,
+      initialBestPercentRef.current,
       {
         onHUDUpdate: (nextHud) => setHud(nextHud),
         onAttempt: () => onProgressRef.current(0, initialPracticeMode, true),
@@ -119,7 +122,7 @@ export function GameView({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [level, custom, initialPracticeMode, initialBestPercent, startX]);
+  }, [level, initialPracticeMode, startX]);
 
   const handlePointerDown = () => {
     engineRef.current?.pressInput();
