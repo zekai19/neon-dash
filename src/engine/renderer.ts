@@ -191,6 +191,7 @@ export interface RenderParams {
   triggeredOrbs: Set<number>;
   waveTrail?: { x: number; y: number }[];
   spiderBeams?: SpiderBeam[];
+  objectOffsets?: { x: number; y: number }[];
 }
 
 export function renderGame(params: RenderParams): void {
@@ -208,6 +209,7 @@ export function renderGame(params: RenderParams): void {
     triggeredOrbs,
     waveTrail = [],
     spiderBeams = [],
+    objectOffsets = [],
   } = params;
 
   const progress = Math.max(0, Math.min(1, player.x / level.length));
@@ -329,9 +331,15 @@ export function renderGame(params: RenderParams): void {
   const maxVisibleX = cameraX + LOGICAL_WIDTH / TILE_SIZE + 3;
 
   for (let i = 0; i < level.obstacles.length; i++) {
-    const obs = level.obstacles[i];
-    const ow = obs.w ?? 1;
-    if (obs.x + ow < minVisibleX || obs.x > maxVisibleX) continue;
+    const rawObs = level.obstacles[i];
+    if (rawObs.type === 'trigger_move') continue;
+    const off = objectOffsets[i];
+    const effX = rawObs.x + (off ? off.x : 0);
+    const effY = rawObs.y + (off ? off.y : 0);
+    const ow = rawObs.w ?? 1;
+    if (effX + ow < minVisibleX || effX > maxVisibleX) continue;
+    const obs =
+      off && (off.x !== 0 || off.y !== 0) ? { ...rawObs, x: effX, y: effY } : rawObs;
     drawObstacle(
       ctx,
       obs,

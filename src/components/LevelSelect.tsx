@@ -26,6 +26,8 @@ const DIFFICULTY_STYLES: Record<LevelData['difficulty'], string> = {
   Kolay: 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300',
   Orta: 'border-amber-400/40 bg-amber-400/15 text-amber-300',
   Zor: 'border-pink-500/40 bg-pink-500/15 text-pink-300',
+  Extreme:
+    'border-red-500/70 bg-red-600/25 text-red-200 shadow-[0_0_12px_rgba(255,23,68,0.55)]',
 };
 
 export function LevelSelect({
@@ -73,7 +75,11 @@ export function LevelSelect({
             return (
               <div
                 key={lvl.id}
-                className="group relative flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0b0f2a]/90 p-6 backdrop-blur transition hover:border-cyan-400/50 hover:shadow-xl hover:shadow-cyan-500/10"
+                className={`group relative flex flex-col justify-between rounded-2xl border p-6 backdrop-blur transition ${
+                  lvl.difficulty === 'Extreme'
+                    ? 'border-red-500/45 bg-gradient-to-b from-[#1f0610]/95 to-[#0d0514]/95 hover:border-red-400 hover:shadow-xl hover:shadow-red-600/20'
+                    : 'border-white/15 bg-[#0b0f2a]/90 hover:border-cyan-400/50 hover:shadow-xl hover:shadow-cyan-500/10'
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

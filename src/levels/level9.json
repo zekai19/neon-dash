@@ -1,0 +1,112 @@
+{
+  "id": "karanlik-cekirdek-extreme",
+  "name": "Karanlık Çekirdek",
+  "subtitle": "EXTREME BOSS · 175 BPM, hareketli tuzaklar, 5x hız ve tüm 7 oyun modu!",
+  "difficulty": "Extreme",
+  "bpm": 175,
+  "length": 600,
+  "speedMultiplier": 1.0,
+  "startMode": "ball",
+  "musicTheme": "hyperspace",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#0a0112", "bgBottom": "#2e0324", "accent": "#ff0055", "ground": "#08010d" },
+    { "at": 0.3, "bgTop": "#240208", "bgBottom": "#570410", "accent": "#ff9100", "ground": "#1a0105" },
+    { "at": 0.65, "bgTop": "#031324", "bgBottom": "#092d4d", "accent": "#00f0ff", "ground": "#020d1a" },
+    { "at": 1.0, "bgTop": "#1f010b", "bgBottom": "#5c031e", "accent": "#ffe600", "ground": "#140107" }
+  ],
+  "obstacles": [
+    { "type": "portal_speed_3", "x": 8, "y": 0.5, "w": 1.8, "h": 8.5 },
+
+    { "type": "trigger_move", "x": 14, "y": 5, "groupId": 1, "moveX": 0, "moveY": 2.0, "moveDuration": 0.32 },
+    { "type": "spike", "x": 28, "y": -2, "groupId": 1 },
+    { "type": "spike", "x": 29, "y": -2, "groupId": 1 },
+    { "type": "spike", "x": 30, "y": -2, "groupId": 1 },
+
+    { "type": "spike_down", "x": 46, "y": 9 },
+    { "type": "spike_down", "x": 47, "y": 9 },
+    { "type": "spike_down", "x": 48, "y": 9 },
+
+    { "type": "trigger_move", "x": 50, "y": 5, "groupId": 2, "moveX": 0, "moveY": -2.5, "moveDuration": 0.35 },
+    { "type": "block", "x": 66, "y": 8.5, "w": 8, "h": 1.5, "groupId": 2 },
+    { "type": "spike", "x": 68, "y": 0 },
+    { "type": "spike", "x": 69, "y": 0 },
+
+    { "type": "portal_mini", "x": 86, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_ufo", "x": 90, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_gravity_normal", "x": 94, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "trigger_move", "x": 100, "y": 5, "groupId": 3, "moveX": 0, "moveY": 1.8, "moveDuration": 0.4 },
+    { "type": "block", "x": 118, "y": 0, "w": 4, "h": 2.5, "groupId": 3 },
+    { "type": "block", "x": 118, "y": 7.8, "w": 4, "h": 2.2 },
+
+    { "type": "block", "x": 138, "y": 0, "w": 4, "h": 4.2 },
+    { "type": "block", "x": 138, "y": 7.6, "w": 4, "h": 2.4 },
+
+    { "type": "trigger_move", "x": 144, "y": 5, "groupId": 4, "moveX": 0, "moveY": -1.8, "moveDuration": 0.4 },
+    { "type": "block", "x": 162, "y": 7.6, "w": 4, "h": 2.4, "groupId": 4 },
+    { "type": "block", "x": 162, "y": 0, "w": 4, "h": 2.2 },
+
+    { "type": "portal_normal_size", "x": 182, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_robot", "x": 186, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_5", "x": 190, "y": 0.5, "w": 2.2, "h": 8.5 },
+
+    { "type": "pad_yellow", "x": 218, "y": 0 },
+    { "type": "spike", "x": 222, "y": 0 },
+    { "type": "spike", "x": 223, "y": 0 },
+    { "type": "spike", "x": 224, "y": 0 },
+    { "type": "spike", "x": 225, "y": 0 },
+    { "type": "platform", "x": 236, "y": 3.5, "w": 14, "h": 1 },
+
+    { "type": "trigger_move", "x": 244, "y": 5, "groupId": 5, "moveX": 0, "moveY": 2.5, "moveDuration": 0.35 },
+    { "type": "platform", "x": 268, "y": 1.5, "w": 14, "h": 1, "groupId": 5 },
+    { "type": "orb_yellow", "x": 258, "y": 4.2 },
+    { "type": "spike", "x": 256, "y": 0 },
+    { "type": "spike", "x": 257, "y": 0 },
+    { "type": "spike", "x": 258, "y": 0 },
+
+    { "type": "portal_speed_4", "x": 298, "y": 0.5, "w": 1.8, "h": 8.5 },
+    { "type": "portal_mini", "x": 302, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_wave", "x": 306, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "slope_up", "x": 330, "y": 0, "w": 5, "h": 4.2 },
+    { "type": "block", "x": 335, "y": 0, "w": 6, "h": 4.2 },
+    { "type": "slope_down", "x": 341, "y": 0, "w": 5, "h": 4.2 },
+    { "type": "block", "x": 335, "y": 7.6, "w": 6, "h": 2.4 },
+
+    { "type": "slope_up_ceil", "x": 360, "y": 5.8, "w": 5, "h": 4.2 },
+    { "type": "block", "x": 365, "y": 5.8, "w": 6, "h": 4.2 },
+    { "type": "slope_down_ceil", "x": 371, "y": 5.8, "w": 5, "h": 4.2 },
+
+    { "type": "portal_normal_size", "x": 392, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_05", "x": 396, "y": 0.5, "w": 1.6, "h": 8.5 },
+    { "type": "portal_ship", "x": 400, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "trigger_move", "x": 404, "y": 5, "groupId": 6, "moveX": 0, "moveY": -1.5, "moveDuration": 0.6 },
+    { "type": "block", "x": 418, "y": 7.6, "w": 4, "h": 2.4, "groupId": 6 },
+    { "type": "block", "x": 418, "y": 0, "w": 4, "h": 3.0 },
+
+    { "type": "block", "x": 434, "y": 3.2, "w": 5, "h": 2.0 },
+    { "type": "spike", "x": 436, "y": 5.2 },
+    { "type": "spike_down", "x": 436, "y": 2.2 },
+
+    { "type": "portal_speed_5", "x": 454, "y": 0.5, "w": 2.2, "h": 8.5 },
+    { "type": "portal_spider", "x": 458, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "spike", "x": 484, "y": 0 },
+    { "type": "spike", "x": 485, "y": 0 },
+    { "type": "spike", "x": 486, "y": 0 },
+    { "type": "spike_down", "x": 512, "y": 9 },
+    { "type": "spike_down", "x": 513, "y": 9 },
+    { "type": "spike_down", "x": 514, "y": 9 },
+
+    { "type": "portal_gravity_normal", "x": 532, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_cube", "x": 536, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_2", "x": 540, "y": 0.5, "w": 1.6, "h": 8.5 },
+
+    { "type": "trigger_move", "x": 546, "y": 5, "groupId": 7, "moveX": 0, "moveY": 2.0, "moveDuration": 0.35 },
+    { "type": "slope_up", "x": 562, "y": 0, "w": 5, "h": 3 },
+    { "type": "block", "x": 567, "y": 0, "w": 8, "h": 3 },
+    { "type": "spike", "x": 571, "y": 1, "groupId": 7 },
+    { "type": "slope_down", "x": 575, "y": 0, "w": 5, "h": 3 }
+  ]
+}

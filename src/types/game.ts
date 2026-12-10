@@ -37,7 +37,8 @@ export type ObstacleType =
   | 'portal_speed_2'
   | 'portal_speed_3'
   | 'portal_speed_4'
-  | 'portal_speed_5';
+  | 'portal_speed_5'
+  | 'trigger_move';
 
 export interface LevelObstacle {
   type: ObstacleType;
@@ -49,6 +50,14 @@ export interface LevelObstacle {
   w?: number;
   /** Height in tiles (defaults to 1) */
   h?: number;
+  /** Optional Move Trigger group ID (1..99) for blocks/spikes or target group on trigger_move */
+  groupId?: number;
+  /** Horizontal move delta in tiles (only for trigger_move) */
+  moveX?: number;
+  /** Vertical move delta in tiles (only for trigger_move) */
+  moveY?: number;
+  /** Move animation duration in seconds (only for trigger_move) */
+  moveDuration?: number;
 }
 
 /** Standard alias for level objects used in both built-in levels and Level Editor */
@@ -67,7 +76,7 @@ export interface LevelData {
   id: string;
   name: string;
   subtitle: string;
-  difficulty: 'Kolay' | 'Orta' | 'Zor';
+  difficulty: 'Kolay' | 'Orta' | 'Zor' | 'Extreme';
   bpm: number;
   /** Total level length in tiles */
   length: number;

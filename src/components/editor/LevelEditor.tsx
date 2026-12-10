@@ -79,6 +79,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'portal_speed_3', label: '3x Hız Portalı', badgeColor: '#ff4fd8', short: '3x' },
   { tool: 'portal_speed_4', label: '4x Hız Portalı', badgeColor: '#ff2a55', short: '4x' },
   { tool: 'portal_speed_5', label: '⚡ 5x Hiper Hız', badgeColor: '#ffe600', short: '5X' },
+  { tool: 'trigger_move', label: 'Hareket Tetikleyici', badgeColor: '#ff9100', short: 'MOV' },
   { tool: 'start_marker', label: 'Test Başlangıç X', badgeColor: '#10ff88', short: 'STX' },
   { tool: 'finish', label: 'Bitiş Çizgisi', badgeColor: '#34d399', short: 'END' },
 ];
@@ -273,6 +274,9 @@ export function LevelEditor({
           y: gy,
           ...(sz.w !== 1 ? { w: sz.w } : {}),
           ...(sz.h !== 1 ? { h: sz.h } : {}),
+          ...(tool === 'trigger_move'
+            ? { groupId: 1, moveX: 0, moveY: 2, moveDuration: 0.45 }
+            : {}),
         };
         const nextObstacles = [...prev.obstacles, newObj];
         setSelectedIndex(nextObstacles.length - 1);
@@ -333,6 +337,22 @@ export function LevelEditor({
         const nextH = Math.max(1, Math.min(8, (target.h ?? 1) + dh));
         const next = prev.obstacles.map((o, i) =>
           i === selectedIndex ? { ...o, w: nextW, h: nextH } : o
+        );
+        return { ...prev, obstacles: next };
+      });
+    },
+    [selectedIndex, pushUndo]
+  );
+
+  const updateSelectedProps = useCallback(
+    (patch: Partial<LevelObject>) => {
+      if (selectedIndex === null) return;
+      setLevel((prev) => {
+        const target = prev.obstacles[selectedIndex];
+        if (!target) return prev;
+        pushUndo(prev);
+        const next = prev.obstacles.map((o, i) =>
+          i === selectedIndex ? { ...o, ...patch } : o
         );
         return { ...prev, obstacles: next };
       });
@@ -751,6 +771,97 @@ export function LevelEditor({
                     </button>
                   </div>
                 )}
+                {/* Group ID (for Move Triggers & target blocks/spikes) */}
+                <div className="flex items-center gap-1 border-l border-white/15 pl-2">
+                  <span className="text-[10px] text-amber-300 font-bold">
+                    G:{selectedObj.groupId ?? 0}
+                  </span>
+                  <button
+                    onClick={() =>
+                      updateSelectedProps({
+                        groupId: Math.max(
+                          selectedObj.type === 'trigger_move' ? 1 : 0,
+                          (selectedObj.groupId ?? 0) - 1
+                        ) || undefined,
+                      })
+                    }
+                    className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <button
+                    onClick={() =>
+                      updateSelectedProps({
+                        groupId: Math.min(20, (selectedObj.groupId ?? 0) + 1),
+                      })
+                    }
+                    className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {/* Move Trigger ΔX, ΔY, Duration controls */}
+                {selectedObj.type === 'trigger_move' && (
+                  <div className="flex items-center gap-1.5 border-l border-white/15 pl-2">
+                    <span className="text-[10px] text-slate-300">ΔX:{selectedObj.moveX ?? 0}</span>
+                    <button
+                      onClick={() => updateSelectedProps({ moveX: (selectedObj.moveX ?? 0) - 1 })}
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <button
+                      onClick={() => updateSelectedProps({ moveX: (selectedObj.moveX ?? 0) + 1 })}
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      +
+                    </button>
+                    <span className="text-[10px] text-slate-300 ml-1">ΔY:{selectedObj.moveY ?? 2}</span>
+                    <button
+                      onClick={() => updateSelectedProps({ moveY: (selectedObj.moveY ?? 2) - 1 })}
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <button
+                      onClick={() => updateSelectedProps({ moveY: (selectedObj.moveY ?? 2) + 1 })}
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      +
+                    </button>
+                    <span className="text-[10px] text-slate-300 ml-1">
+                      {(selectedObj.moveDuration ?? 0.45).toFixed(2)}s
+                    </span>
+                    <button
+                      onClick={() =>
+                        updateSelectedProps({
+                          moveDuration: Math.max(
+                            0.1,
+                            Number(((selectedObj.moveDuration ?? 0.45) - 0.1).toFixed(2))
+                          ),
+                        })
+                      }
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <button
+                      onClick={() =>
+                        updateSelectedProps({
+                          moveDuration: Math.min(
+                            3,
+                            Number(((selectedObj.moveDuration ?? 0.45) + 0.1).toFixed(2))
+                          ),
+                        })
+                      }
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+
                 <button
                   onClick={deleteSelected}
                   className="flex items-center gap-1 rounded-lg border border-pink-400/40 bg-pink-500/20 px-2.5 py-1 text-[11px] font-bold text-pink-200 hover:bg-pink-500/30 cursor-pointer"
@@ -871,6 +982,29 @@ export function LevelEditor({
                   }
                   className="w-full accent-emerald-400 cursor-pointer"
                 />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Zorluk Seviyesi
+                </label>
+                <div className="grid grid-cols-4 gap-1">
+                  {(['Kolay', 'Orta', 'Zor', 'Extreme'] as const).map((diff) => (
+                    <button
+                      key={diff}
+                      onClick={() => setLevel((prev) => ({ ...prev, difficulty: diff }))}
+                      className={`rounded-lg border py-1 text-[10px] font-bold transition cursor-pointer ${
+                        level.difficulty === diff
+                          ? diff === 'Extreme'
+                            ? 'border-red-500 bg-red-600/30 text-red-200'
+                            : 'border-cyan-400 bg-cyan-400/20 text-cyan-200'
+                          : 'border-white/10 bg-white/5 text-slate-400'
+                      }`}
+                    >
+                      {diff}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>

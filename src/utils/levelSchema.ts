@@ -90,6 +90,7 @@ const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
   'portal_speed_3',
   'portal_speed_4',
   'portal_speed_5',
+  'trigger_move',
 ]);
 
 const VALID_START_MODES = new Set([
@@ -179,10 +180,10 @@ export function validateLevelJson(rawText: string): ValidationResult {
     }
     const x = Number(item.x);
     const y = Number(item.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || y > 12) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < -5 || y > 14) {
       return {
         ok: false,
-        error: `obstacles[${i}] için geçersiz koordinatlar (x >= 0, 0 <= y <= 12 olmalı).`,
+        error: `obstacles[${i}] için geçersiz koordinatlar (x >= 0, -5 <= y <= 14 olmalı).`,
       };
     }
     const clean: LevelObject = {
@@ -198,11 +199,30 @@ export function validateLevelJson(rawText: string): ValidationResult {
       const h = Number(item.h);
       if (Number.isFinite(h) && h > 0 && h <= 10) clean.h = h;
     }
+    if (item.groupId !== undefined) {
+      const g = Math.round(Number(item.groupId));
+      if (Number.isFinite(g) && g >= 1 && g <= 99) clean.groupId = g;
+    }
+    if (item.moveX !== undefined) {
+      const mx = Number(item.moveX);
+      if (Number.isFinite(mx) && mx >= -40 && mx <= 40) clean.moveX = mx;
+    }
+    if (item.moveY !== undefined) {
+      const my = Number(item.moveY);
+      if (Number.isFinite(my) && my >= -20 && my <= 20) clean.moveY = my;
+    }
+    if (item.moveDuration !== undefined) {
+      const md = Number(item.moveDuration);
+      if (Number.isFinite(md) && md >= 0.05 && md <= 10) clean.moveDuration = md;
+    }
     cleanObstacles.push(clean);
   }
 
   const difficulty =
-    obj.difficulty === 'Kolay' || obj.difficulty === 'Orta' || obj.difficulty === 'Zor'
+    obj.difficulty === 'Kolay' ||
+    obj.difficulty === 'Orta' ||
+    obj.difficulty === 'Zor' ||
+    obj.difficulty === 'Extreme'
       ? obj.difficulty
       : 'Orta';
 

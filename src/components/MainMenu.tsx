@@ -24,6 +24,8 @@ const MODE_BADGES = [
   { name: 'SLOPES', color: 'border-sky-400/40 bg-sky-400/10 text-sky-300' },
   { name: '⚡ 5X HIZ', color: 'border-yellow-400/50 bg-yellow-400/15 text-yellow-200' },
   { name: 'MİNİ MOD', color: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
+  { name: 'MOVE TRIGGER', color: 'border-orange-400/50 bg-orange-500/15 text-orange-200' },
+  { name: 'EXTREME', color: 'border-red-500/70 bg-red-600/25 text-red-200' },
 ];
 
 export function MainMenu({
@@ -94,7 +96,7 @@ export function MainMenu({
             className="group flex items-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 px-9 py-3.5 font-display text-lg font-black tracking-wider text-slate-950 shadow-lg shadow-cyan-500/30 hover:scale-105 hover:brightness-110 active:scale-95 transition cursor-pointer"
           >
             <Play className="h-6 w-6 fill-slate-950" />
-            TÜM BÖLÜMLER (7)
+            TÜM BÖLÜMLER (9)
           </button>
 
           <button
@@ -125,14 +127,24 @@ export function MainMenu({
               <button
                 key={lvl.id}
                 onClick={() => onQuickPlayLevel(lvl)}
-                className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0a0f2a]/85 p-4 backdrop-blur hover:border-cyan-400/60 hover:bg-[#0e163d]/90 hover:-translate-y-0.5 transition cursor-pointer"
+                className={`group flex flex-col justify-between rounded-2xl border p-4 backdrop-blur hover:-translate-y-0.5 transition cursor-pointer ${
+                  lvl.difficulty === 'Extreme'
+                    ? 'border-red-500/50 bg-gradient-to-b from-[#240610]/90 to-[#0d0517]/90 hover:border-red-400'
+                    : 'border-white/15 bg-[#0a0f2a]/85 hover:border-cyan-400/60 hover:bg-[#0e163d]/90'
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-[10px] font-bold tracking-widest text-cyan-300">
                       {lvl.bpm} BPM
                     </span>
-                    <span className="rounded-full border border-pink-400/35 bg-pink-500/15 px-2 py-0.5 text-[10px] font-semibold text-pink-200">
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        lvl.difficulty === 'Extreme'
+                          ? 'border-red-500/70 bg-red-600/30 text-red-200'
+                          : 'border-pink-400/35 bg-pink-500/15 text-pink-200'
+                      }`}
+                    >
                       {lvl.difficulty}
                     </span>
                   </div>

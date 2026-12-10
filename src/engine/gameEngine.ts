@@ -58,6 +58,15 @@ export interface GameEngineCallbacks {
   onWin?: (practice: boolean) => void;
 }
 
+interface ActiveMove {
+  groupId: number;
+  dx: number;
+  dy: number;
+  duration: number;
+  elapsed: number;
+  prevEased: number;
+}
+
 export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -71,6 +80,8 @@ export class GameEngine {
   private triggeredIndices = new Set<number>();
   private waveTrail: { x: number; y: number }[] = [];
   private spiderBeams: SpiderBeam[] = [];
+  private objectOffsets: { x: number; y: number }[] = [];
+  private activeMoves: ActiveMove[] = [];
 
   private practiceMode: boolean;
   private startX: number;
@@ -115,7 +126,13 @@ export class GameEngine {
     this.callbacks = callbacks;
 
     this.player = this.createInitialPlayer();
+    this.resetObjectOffsets();
     this.setupCanvasScale();
+  }
+
+  private resetObjectOffsets(): void {
+    this.objectOffsets = this.level.obstacles.map(() => ({ x: 0, y: 0 }));
+    this.activeMoves = [];
   }
 
   private createInitialPlayer(): PlayerState {
@@ -237,6 +254,7 @@ export class GameEngine {
     this.particles.clear();
     this.waveTrail = [];
     this.spiderBeams = [];
+    this.resetObjectOffsets();
     this.robotBoostTimer = 0;
     this.justPressed = false;
     this.respawnTimer = 0;
@@ -348,6 +366,9 @@ export class GameEngine {
 
     // Horizontal motion
     this.player.x += speed * dt;
+
+    // Update Move Triggers & Active Object Animations
+    this.updateMoveTriggers(dt);
 
     // Vertical physics per mode
     switch (this.player.mode) {
@@ -615,6 +636,52 @@ export class GameEngine {
     }
   }
 
+  private updateMoveTriggers(dt: number): void {
+    // 1. Activate any trigger_move once player crosses its X coordinate
+    for (let i = 0; i < this.level.obstacles.length; i++) {
+      const obs = this.level.obstacles[i];
+      if (obs.type !== 'trigger_move' || this.triggeredIndices.has(i)) continue;
+      if (this.player.x >= obs.x) {
+        this.triggeredIndices.add(i);
+        const gid = obs.groupId ?? 1;
+        this.activeMoves.push({
+          groupId: gid,
+          dx: obs.moveX ?? 0,
+          dy: obs.moveY ?? 2,
+          duration: Math.max(0.05, obs.moveDuration ?? 0.45),
+          elapsed: 0,
+          prevEased: 0,
+        });
+      }
+    }
+
+    // 2. Interpolate active moves (cubic ease-in-out)
+    for (let m = this.activeMoves.length - 1; m >= 0; m--) {
+      const mv = this.activeMoves[m];
+      mv.elapsed += dt;
+      const t = Math.min(1, mv.elapsed / mv.duration);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const deltaEased = eased - mv.prevEased;
+      mv.prevEased = eased;
+
+      const stepX = mv.dx * deltaEased;
+      const stepY = mv.dy * deltaEased;
+
+      for (let j = 0; j < this.level.obstacles.length; j++) {
+        const target = this.level.obstacles[j];
+        if (target.type === 'trigger_move') continue;
+        if (target.groupId === mv.groupId) {
+          this.objectOffsets[j].x += stepX;
+          this.objectOffsets[j].y += stepY;
+        }
+      }
+
+      if (t >= 1) {
+        this.activeMoves.splice(m, 1);
+      }
+    }
+  }
+
   private resolveObstacles(prevY: number): void {
     const pSize = getPlayerSize(this.player);
     const pSolid = getPlayerSolidRect(this.player);
@@ -625,12 +692,19 @@ export class GameEngine {
       this.player.mode === 'wave';
 
     for (let i = 0; i < this.level.obstacles.length; i++) {
-      const obs = this.level.obstacles[i];
-      const ow = obs.w ?? 1;
-      if (obs.x > this.player.x + 2.5 || obs.x + ow < this.player.x - 1.5) {
+      const rawObs = this.level.obstacles[i];
+      if (rawObs.type === 'trigger_move') continue;
+      const off = this.objectOffsets[i];
+      const effX = rawObs.x + (off ? off.x : 0);
+      const effY = rawObs.y + (off ? off.y : 0);
+      const ow = rawObs.w ?? 1;
+      if (effX > this.player.x + 2.5 || effX + ow < this.player.x - 1.5) {
         continue;
       }
 
+      const obs = off && (off.x !== 0 || off.y !== 0)
+        ? { ...rawObs, x: effX, y: effY }
+        : rawObs;
       const oRect = getObstacleRect(obs);
 
       switch (obs.type) {
@@ -986,6 +1060,7 @@ export class GameEngine {
       triggeredOrbs: this.triggeredIndices,
       waveTrail: this.waveTrail,
       spiderBeams: this.spiderBeams,
+      objectOffsets: this.objectOffsets,
     });
   }
 

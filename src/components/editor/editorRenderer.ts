@@ -412,6 +412,39 @@ function drawEditorObject(
       ctx.stroke();
       break;
     }
+    case 'trigger_move': {
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      // Dashed vertical activation line
+      ctx.strokeStyle = 'rgba(255, 145, 0, 0.55)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, yBottom + 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Glowing MOVE trigger box
+      ctx.fillStyle = '#2d1140';
+      ctx.fillRect(x + 2, yTop + 2, w - 4, h - 4);
+      ctx.strokeStyle = '#ff9100';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 2, yTop + 2, w - 4, h - 4);
+
+      ctx.fillStyle = '#ffe600';
+      ctx.font = '900 9px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`M G${obs.groupId ?? 1}`, cx, cy + 3);
+      ctx.fillStyle = '#ff9100';
+      ctx.font = '700 9px Inter, sans-serif';
+      ctx.fillText(
+        `(${obs.moveX ?? 0},${obs.moveY ?? 2})`,
+        cx,
+        yTop - 4
+      );
+      break;
+    }
     case 'portal_mini':
     case 'portal_normal_size': {
       const isMini = obs.type === 'portal_mini';
@@ -506,6 +539,16 @@ function drawEditorObject(
       ctx.fillText(labels[obs.type], cx, yTop - 5);
       break;
     }
+  }
+
+  // Draw Group ID badge on any tagged object (for Move Triggers)
+  if (!isGhost && obs.type !== 'trigger_move' && obs.groupId && obs.groupId > 0) {
+    ctx.fillStyle = '#ff9100';
+    ctx.fillRect(x + 2, yTop + 2, 22, 13);
+    ctx.fillStyle = '#090b18';
+    ctx.font = '900 9px Orbitron, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`G${obs.groupId}`, x + 4, yTop + 12);
   }
 
   ctx.restore();
