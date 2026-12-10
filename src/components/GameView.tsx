@@ -53,8 +53,10 @@ export function GameView({
   const [hud, setHud] = useState<GameHUDState>({
     progress: 0,
     attempt: 1,
-    mode: 'cube',
+    mode: level.startMode ?? 'cube',
     gravityDir: 1,
+    mini: false,
+    speedLabel: '1x',
     practiceMode: initialPracticeMode,
     checkpointCount: 0,
     paused: false,
@@ -169,6 +171,24 @@ export function GameView({
                           ? 'ROBOT'
                           : 'SPIDER'}
             </span>
+            <span
+              className={`rounded-lg border px-2.5 py-1 font-display text-xs font-bold backdrop-blur ${
+                hud.speedLabel === '5x'
+                  ? 'border-amber-300/70 bg-amber-400/25 text-amber-200 animate-pulse'
+                  : hud.speedLabel === '4x' || hud.speedLabel === '3x'
+                    ? 'border-pink-400/50 bg-pink-500/20 text-pink-200'
+                    : hud.speedLabel === '2x'
+                      ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
+                      : 'border-white/15 bg-[#070b22]/80 text-slate-300'
+              }`}
+            >
+              {hud.speedLabel === '5x' ? '⚡ 5X' : hud.speedLabel}
+            </span>
+            {hud.mini && (
+              <span className="rounded-lg border border-fuchsia-400/60 bg-fuchsia-500/25 px-2.5 py-1 font-display text-xs font-bold text-fuchsia-200 backdrop-blur">
+                MİNİ
+              </span>
+            )}
             <span
               className={`rounded-lg border px-2.5 py-1 font-display text-xs font-bold backdrop-blur ${
                 hud.gravityDir === -1

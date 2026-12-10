@@ -22,6 +22,8 @@ const MODE_BADGES = [
   { name: 'ROBOT', color: 'border-slate-300/40 bg-slate-300/10 text-slate-200' },
   { name: 'SPIDER', color: 'border-purple-400/40 bg-purple-400/10 text-purple-300' },
   { name: 'SLOPES', color: 'border-sky-400/40 bg-sky-400/10 text-sky-300' },
+  { name: '⚡ 5X HIZ', color: 'border-yellow-400/50 bg-yellow-400/15 text-yellow-200' },
+  { name: 'MİNİ MOD', color: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
 ];
 
 export function MainMenu({
@@ -92,7 +94,7 @@ export function MainMenu({
             className="group flex items-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 px-9 py-3.5 font-display text-lg font-black tracking-wider text-slate-950 shadow-lg shadow-cyan-500/30 hover:scale-105 hover:brightness-110 active:scale-95 transition cursor-pointer"
           >
             <Play className="h-6 w-6 fill-slate-950" />
-            TÜM BÖLÜMLER (6)
+            TÜM BÖLÜMLER (7)
           </button>
 
           <button
@@ -118,7 +120,7 @@ export function MainMenu({
             <Sparkles className="h-4 w-4 text-amber-300" />
             Yeni Mod Bölümleri — Hızlı Başlat
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-left">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-left">
             {featuredModeLevels.map((lvl) => (
               <button
                 key={lvl.id}

@@ -1,4 +1,4 @@
-import { CEILING_TILES, TILE_SIZE } from '../../engine/constants';
+import { CEILING_TILES, SPEED_PORTAL_MAP, TILE_SIZE } from '../../engine/constants';
 import type { LevelData, LevelObject, ObstacleType } from '../../types/game';
 
 export type EditorTool = ObstacleType | 'select' | 'finish' | 'start_marker';
@@ -52,9 +52,21 @@ export function getDefaultSizeForType(type: ObstacleType): { w: number; h: numbe
     type === 'portal_robot' ||
     type === 'portal_spider' ||
     type === 'portal_gravity_invert' ||
-    type === 'portal_gravity_normal'
+    type === 'portal_gravity_normal' ||
+    type === 'portal_mini' ||
+    type === 'portal_normal_size'
   ) {
     return { w: 1.4, h: 3.2 };
+  }
+  if (
+    type === 'portal_speed_05' ||
+    type === 'portal_speed_1' ||
+    type === 'portal_speed_2' ||
+    type === 'portal_speed_3' ||
+    type === 'portal_speed_4' ||
+    type === 'portal_speed_5'
+  ) {
+    return { w: 1.8, h: 3.6 };
   }
   if (type === 'platform') {
     return { w: 3, h: 1 };
@@ -398,6 +410,49 @@ function drawEditorObject(
       ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
       ctx.stroke();
+      break;
+    }
+    case 'portal_mini':
+    case 'portal_normal_size': {
+      const isMini = obs.type === 'portal_mini';
+      const col = isMini ? '#ff4fd8' : '#10ff88';
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w * 0.42, h * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w * (isMini ? 0.22 : 0.34), h * (isMini ? 0.25 : 0.38), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isMini ? '▼ MINI' : '▲ NORM', cx, yTop - 5);
+      break;
+    }
+    case 'portal_speed_05':
+    case 'portal_speed_1':
+    case 'portal_speed_2':
+    case 'portal_speed_3':
+    case 'portal_speed_4':
+    case 'portal_speed_5': {
+      const cfg = SPEED_PORTAL_MAP[obs.type];
+      const cx = x + w / 2;
+      ctx.strokeStyle = cfg.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 3, yTop + 3, w - 6, h - 6);
+      ctx.fillStyle = cfg.color;
+      ctx.globalAlpha = isGhost ? 0.12 : 0.22;
+      ctx.fillRect(x + 3, yTop + 3, w - 6, h - 6);
+      ctx.globalAlpha = isGhost ? 0.5 : 0.98;
+      ctx.fillStyle = obs.type === 'portal_speed_5' ? '#ffe600' : '#ffffff';
+      ctx.font = '900 11px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(obs.type === 'portal_speed_5' ? '⚡5X' : cfg.label, cx, yTop - 5);
       break;
     }
     case 'portal_ship':

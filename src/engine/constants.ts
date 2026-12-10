@@ -11,6 +11,17 @@ export const MAX_FRAME_DT = 0.05;
 
 /** Player hitbox size in tiles */
 export const PLAYER_SIZE = 1.0;
+export const MINI_PLAYER_SIZE = 0.6;
+
+/** Speed portal multipliers (relative to level base BPM speed) */
+export const SPEED_PORTAL_MAP = {
+  portal_speed_05: { mult: 0.78, label: '0.5x', color: '#ff9f1c' },
+  portal_speed_1: { mult: 1.0, label: '1x', color: '#38bdf8' },
+  portal_speed_2: { mult: 1.28, label: '2x', color: '#10ff88' },
+  portal_speed_3: { mult: 1.58, label: '3x', color: '#ff4fd8' },
+  portal_speed_4: { mult: 1.92, label: '4x', color: '#ff2a55' },
+  portal_speed_5: { mult: 2.35, label: '5x', color: '#ffe600' },
+} as const;
 
 /** Cube physics (in tiles / second) */
 export const CUBE_GRAVITY = -76.0;

@@ -82,6 +82,14 @@ const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
   'portal_spider',
   'portal_gravity_invert',
   'portal_gravity_normal',
+  'portal_mini',
+  'portal_normal_size',
+  'portal_speed_05',
+  'portal_speed_1',
+  'portal_speed_2',
+  'portal_speed_3',
+  'portal_speed_4',
+  'portal_speed_5',
 ]);
 
 const VALID_START_MODES = new Set([

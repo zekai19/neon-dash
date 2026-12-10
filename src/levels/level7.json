@@ -1,0 +1,99 @@
+{
+  "id": "5x-hiper-mini",
+  "name": "5X Hiper Mini",
+  "subtitle": "0.5x–5x hız portalları, Mini Mod, Normal Büyüklük portalı ve Mini Wave!",
+  "difficulty": "Zor",
+  "bpm": 140,
+  "length": 540,
+  "speedMultiplier": 1.0,
+  "startMode": "cube",
+  "musicTheme": "hyperspace",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#0b0829", "bgBottom": "#1b1152", "accent": "#00f0ff", "ground": "#090624" },
+    { "at": 0.3, "bgTop": "#240633", "bgBottom": "#4d0b5e", "accent": "#ff4fd8", "ground": "#1c0429" },
+    { "at": 0.6, "bgTop": "#051a24", "bgBottom": "#0b384a", "accent": "#10ff88", "ground": "#04141c" },
+    { "at": 0.85, "bgTop": "#330808", "bgBottom": "#6b110d", "accent": "#ffe600", "ground": "#260505" },
+    { "at": 1.0, "bgTop": "#170733", "bgBottom": "#320f66", "accent": "#00f0ff", "ground": "#120529" }
+  ],
+  "obstacles": [
+    { "type": "spike", "x": 16, "y": 0 },
+    { "type": "spike", "x": 17, "y": 0 },
+
+    { "type": "portal_mini", "x": 26, "y": 0.5, "w": 1.4, "h": 3.8 },
+    { "type": "portal_speed_2", "x": 29, "y": 0.5, "w": 1.6, "h": 3.8 },
+
+    { "type": "spike", "x": 42, "y": 0 },
+    { "type": "spike", "x": 43, "y": 0 },
+    { "type": "block", "x": 52, "y": 0, "w": 4, "h": 1.5 },
+    { "type": "spike", "x": 58, "y": 0 },
+    { "type": "spike", "x": 59, "y": 0 },
+    { "type": "pad_pink", "x": 68, "y": 0 },
+    { "type": "platform", "x": 73, "y": 2.5, "w": 6, "h": 1 },
+    { "type": "spike", "x": 76, "y": 3.5 },
+
+    { "type": "portal_wave", "x": 88, "y": 0.5, "w": 1.4, "h": 5.5 },
+    { "type": "portal_speed_3", "x": 92, "y": 0.5, "w": 1.8, "h": 5.5 },
+
+    { "type": "slope_up", "x": 110, "y": 0, "w": 4, "h": 4 },
+    { "type": "block", "x": 114, "y": 0, "w": 5, "h": 4 },
+    { "type": "slope_down", "x": 119, "y": 0, "w": 4, "h": 4 },
+
+    { "type": "slope_up_ceil", "x": 134, "y": 6, "w": 4, "h": 4 },
+    { "type": "block", "x": 138, "y": 6, "w": 5, "h": 4 },
+    { "type": "slope_down_ceil", "x": 143, "y": 6, "w": 4, "h": 4 },
+
+    { "type": "block", "x": 160, "y": 0, "w": 4, "h": 3.5 },
+    { "type": "block", "x": 160, "y": 7.5, "w": 4, "h": 2.5 },
+
+    { "type": "portal_normal_size", "x": 178, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_05", "x": 182, "y": 0.5, "w": 1.6, "h": 8.5 },
+    { "type": "portal_ship", "x": 186, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "block", "x": 200, "y": 0, "w": 3, "h": 3.5 },
+    { "type": "block", "x": 200, "y": 7.2, "w": 3, "h": 2.8 },
+    { "type": "block", "x": 212, "y": 3.2, "w": 5, "h": 2 },
+    { "type": "spike", "x": 214, "y": 5.2 },
+    { "type": "spike_down", "x": 214, "y": 2.2 },
+
+    { "type": "portal_speed_4", "x": 230, "y": 0.5, "w": 1.8, "h": 8.5 },
+    { "type": "portal_cube", "x": 234, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "slope_up", "x": 258, "y": 0, "w": 5, "h": 3 },
+    { "type": "block", "x": 263, "y": 0, "w": 8, "h": 3 },
+    { "type": "spike", "x": 267, "y": 3 },
+    { "type": "slope_down", "x": 271, "y": 0, "w": 5, "h": 3 },
+
+    { "type": "pad_yellow", "x": 292, "y": 0 },
+    { "type": "spike", "x": 294, "y": 0 },
+    { "type": "spike", "x": 295, "y": 0 },
+    { "type": "spike", "x": 296, "y": 0 },
+    { "type": "spike", "x": 297, "y": 0 },
+    { "type": "platform", "x": 304, "y": 3.5, "w": 10, "h": 1 },
+
+    { "type": "portal_speed_5", "x": 326, "y": 0.5, "w": 2.2, "h": 8.5 },
+    { "type": "portal_mini", "x": 330, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "pad_yellow", "x": 356, "y": 0 },
+    { "type": "spike", "x": 359, "y": 0 },
+    { "type": "spike", "x": 360, "y": 0 },
+    { "type": "spike", "x": 361, "y": 0 },
+    { "type": "spike", "x": 362, "y": 0 },
+    { "type": "spike", "x": 363, "y": 0 },
+    { "type": "platform", "x": 374, "y": 3.5, "w": 14, "h": 1 },
+
+    { "type": "slope_up", "x": 408, "y": 0, "w": 6, "h": 3 },
+    { "type": "block", "x": 414, "y": 0, "w": 12, "h": 3 },
+    { "type": "pad_pink", "x": 425, "y": 3 },
+    { "type": "platform", "x": 438, "y": 4.5, "w": 12, "h": 1 },
+
+    { "type": "portal_normal_size", "x": 468, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_1", "x": 474, "y": 0.5, "w": 1.6, "h": 8.5 },
+
+    { "type": "spike", "x": 496, "y": 0 },
+    { "type": "spike", "x": 497, "y": 0 },
+    { "type": "pad_yellow", "x": 512, "y": 0 },
+    { "type": "spike", "x": 514, "y": 0 },
+    { "type": "spike", "x": 515, "y": 0 },
+    { "type": "spike", "x": 516, "y": 0 }
+  ]
+}

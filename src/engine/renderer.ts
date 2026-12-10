@@ -12,8 +12,10 @@ import {
   GROUND_SCREEN_Y,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
+  MINI_PLAYER_SIZE,
   PLAYER_SCREEN_X_TILES,
   PLAYER_SIZE,
+  SPEED_PORTAL_MAP,
   TILE_SIZE,
 } from './constants';
 
@@ -248,6 +250,28 @@ export function renderGame(params: RenderParams): void {
   // Parallax Layer 2 (Mid-distance neon wireframe pillars)
   drawParallaxLayer(ctx, cameraX * 0.35, 140, palette.accent, 0.11 + beatPulse * 0.05, 'pillar');
 
+  // 2.5. High-Speed Neon Streak Lines (3x / 4x / 5x Speed)
+  if (player.speedMult >= 1.5) {
+    const intensity = Math.min(1, (player.speedMult - 1.35) / 1.0);
+    const lineCount = Math.floor(8 + intensity * 16);
+    ctx.save();
+    ctx.strokeStyle = player.speedMult >= 2.2 ? '#ffe600' : palette.accent;
+    ctx.globalAlpha = 0.14 + intensity * 0.22;
+    ctx.lineWidth = player.speedMult >= 2.2 ? 2.2 : 1.5;
+    for (let s = 0; s < lineCount; s++) {
+      const seed = (s * 197) % 1000;
+      const sy = 90 + ((seed * 3.1) % (GROUND_SCREEN_Y - 120));
+      const len = 70 + (seed % 140) * (0.6 + intensity);
+      const sx =
+        LOGICAL_WIDTH - (((time * (950 + player.speedMult * 500) + seed * 17) % (LOGICAL_WIDTH + 300)) - 150);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + len, sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // 3. Ceiling bar (visible in aerial/flip modes, or subtly always at y = CEILING_TILES)
   const ceilingScreenY = worldToScreenY(CEILING_TILES);
   const showStrongCeiling =
@@ -422,12 +446,17 @@ export function renderGame(params: RenderParams): void {
     ctx.restore();
   }
 
-  // 10. Player (All 7 Modes)
+  // 10. Player (All 7 Modes + Mini Scale)
   if (!player.dead) {
-    const px = worldToScreenX(player.x + PLAYER_SIZE / 2);
-    const py = worldToScreenY(player.y + PLAYER_SIZE / 2);
+    const pSize = player.mini ? MINI_PLAYER_SIZE : PLAYER_SIZE;
+    const visualScale = player.mini ? MINI_PLAYER_SIZE / PLAYER_SIZE : 1;
+    const px = worldToScreenX(player.x + pSize / 2);
+    const py = worldToScreenY(player.y + pSize / 2);
     ctx.save();
     ctx.translate(px, py);
+    if (visualScale !== 1) {
+      ctx.scale(visualScale, visualScale);
+    }
     ctx.shadowColor = custom.primaryColor;
     ctx.shadowBlur = 14 + beatPulse * 8;
 
@@ -941,6 +970,112 @@ function drawObstacle(
         ctx.lineTo(x + w, yTop);
       }
       ctx.stroke();
+      break;
+    }
+
+    case 'portal_mini':
+    case 'portal_normal_size': {
+      const isMini = obs.type === 'portal_mini';
+      const col = isMini ? '#ff4fd8' : '#10ff88';
+      const label = isMini ? '▼ MINI' : '▲ NORM';
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      const rx = w * 0.42;
+      const ry = h * 0.48;
+
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 22 + beatPulse * 10;
+
+      // Double concentric portal ring
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * (isMini ? 0.52 : 0.78), ry * (isMini ? 0.56 : 0.8), 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.24 + beatPulse * 0.14;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.7, ry * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.95;
+      ctx.font = '700 11px Orbitron, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, cx, yTop - 8);
+      break;
+    }
+
+    case 'portal_speed_05':
+    case 'portal_speed_1':
+    case 'portal_speed_2':
+    case 'portal_speed_3':
+    case 'portal_speed_4':
+    case 'portal_speed_5': {
+      const cfg = SPEED_PORTAL_MAP[obs.type];
+      const chevronMap: Record<string, number> = {
+        portal_speed_05: 1,
+        portal_speed_1: 1,
+        portal_speed_2: 2,
+        portal_speed_3: 3,
+        portal_speed_4: 4,
+        portal_speed_5: 5,
+      };
+      const chevrons = chevronMap[obs.type];
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      const is5x = obs.type === 'portal_speed_5';
+
+      ctx.shadowColor = cfg.color;
+      ctx.shadowBlur = (is5x ? 28 : 18) + beatPulse * 10;
+
+      // Glowing vertical speed gate frame
+      ctx.strokeStyle = cfg.color;
+      ctx.lineWidth = is5x ? 4 : 3;
+      ctx.strokeRect(x + 4, yTop + 4, w - 8, h - 8);
+
+      ctx.fillStyle = cfg.color;
+      ctx.globalAlpha = 0.18 + beatPulse * 0.15;
+      ctx.fillRect(x + 4, yTop + 4, w - 8, h - 8);
+
+      // Draw chevrons (>>>)
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = is5x ? '#ffffff' : cfg.color;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const spacing = Math.min(11, (w - 14) / Math.max(1, chevrons));
+      const startX = cx - ((chevrons - 1) * spacing) / 2 - 4;
+      const chevH = Math.min(26, h * 0.28);
+
+      for (let c = 0; c < chevrons; c++) {
+        const px = startX + c * spacing;
+        ctx.beginPath();
+        if (obs.type === 'portal_speed_05') {
+          // Single backward-tinted slow chevron
+          ctx.moveTo(px + 9, cy - chevH);
+          ctx.lineTo(px, cy);
+          ctx.lineTo(px + 9, cy + chevH);
+        } else {
+          ctx.moveTo(px, cy - chevH);
+          ctx.lineTo(px + 9, cy);
+          ctx.lineTo(px, cy + chevH);
+        }
+        ctx.stroke();
+      }
+
+      // Label above gate
+      ctx.font = '900 12px Orbitron, sans-serif';
+      ctx.fillStyle = is5x ? '#ffe600' : '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(is5x ? '⚡ 5X' : cfg.label, cx, yTop - 8);
       break;
     }
 

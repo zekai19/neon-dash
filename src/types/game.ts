@@ -29,7 +29,15 @@ export type ObstacleType =
   | 'portal_robot'
   | 'portal_spider'
   | 'portal_gravity_invert'
-  | 'portal_gravity_normal';
+  | 'portal_gravity_normal'
+  | 'portal_mini'
+  | 'portal_normal_size'
+  | 'portal_speed_05'
+  | 'portal_speed_1'
+  | 'portal_speed_2'
+  | 'portal_speed_3'
+  | 'portal_speed_4'
+  | 'portal_speed_5';
 
 export interface LevelObstacle {
   type: ObstacleType;
@@ -97,6 +105,9 @@ export interface Checkpoint {
   mode: GameMode;
   gravityDir: GravityDir;
   rotation: number;
+  mini: boolean;
+  speedMult: number;
+  speedLabel: string;
 }
 
 export interface PlayerState {
@@ -106,6 +117,9 @@ export interface PlayerState {
   rotation: number; // radians
   mode: GameMode;
   gravityDir: GravityDir;
+  mini: boolean;
+  speedMult: number;
+  speedLabel: string;
   onGround: boolean;
   dead: boolean;
   won: boolean;
@@ -131,6 +145,8 @@ export interface GameHUDState {
   attempt: number;
   mode: GameMode;
   gravityDir: GravityDir;
+  mini: boolean;
+  speedLabel: string;
   practiceMode: boolean;
   checkpointCount: number;
   paused: boolean;

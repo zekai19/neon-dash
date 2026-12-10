@@ -71,6 +71,14 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'portal_spider', label: 'Spider Portalı', badgeColor: '#b94dff', short: 'SPD' },
   { tool: 'portal_gravity_invert', label: 'Ters Yerçekimi', badgeColor: '#ffe600', short: 'GR▲' },
   { tool: 'portal_gravity_normal', label: 'Norm. Yerçekimi', badgeColor: '#00d4ff', short: 'GR▼' },
+  { tool: 'portal_mini', label: 'Mini Mod Portalı', badgeColor: '#ff4fd8', short: 'MIN' },
+  { tool: 'portal_normal_size', label: 'Normal Boyut', badgeColor: '#10ff88', short: 'NRM' },
+  { tool: 'portal_speed_05', label: '0.5x Yavaş Hız', badgeColor: '#ff9f1c', short: '0.5x' },
+  { tool: 'portal_speed_1', label: '1x Normal Hız', badgeColor: '#38bdf8', short: '1x' },
+  { tool: 'portal_speed_2', label: '2x Hız Portalı', badgeColor: '#10ff88', short: '2x' },
+  { tool: 'portal_speed_3', label: '3x Hız Portalı', badgeColor: '#ff4fd8', short: '3x' },
+  { tool: 'portal_speed_4', label: '4x Hız Portalı', badgeColor: '#ff2a55', short: '4x' },
+  { tool: 'portal_speed_5', label: '⚡ 5x Hiper Hız', badgeColor: '#ffe600', short: '5X' },
   { tool: 'start_marker', label: 'Test Başlangıç X', badgeColor: '#10ff88', short: 'STX' },
   { tool: 'finish', label: 'Bitiş Çizgisi', badgeColor: '#34d399', short: 'END' },
 ];
@@ -107,6 +115,22 @@ function flipObstacleType(type: ObstacleType): ObstacleType {
       return 'portal_gravity_normal';
     case 'portal_gravity_normal':
       return 'portal_gravity_invert';
+    case 'portal_mini':
+      return 'portal_normal_size';
+    case 'portal_normal_size':
+      return 'portal_mini';
+    case 'portal_speed_05':
+      return 'portal_speed_1';
+    case 'portal_speed_1':
+      return 'portal_speed_2';
+    case 'portal_speed_2':
+      return 'portal_speed_3';
+    case 'portal_speed_3':
+      return 'portal_speed_4';
+    case 'portal_speed_4':
+      return 'portal_speed_5';
+    case 'portal_speed_5':
+      return 'portal_speed_05';
     case 'pad_yellow':
       return 'pad_pink';
     case 'pad_pink':

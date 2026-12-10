@@ -1,5 +1,9 @@
 import type { LevelObstacle, PlayerState } from '../types/game';
-import { PLAYER_SIZE } from './constants';
+import { MINI_PLAYER_SIZE, PLAYER_SIZE } from './constants';
+
+export function getPlayerSize(player: PlayerState): number {
+  return player.mini ? MINI_PLAYER_SIZE : PLAYER_SIZE;
+}
 
 export interface Rect {
   x: number;
@@ -89,21 +93,23 @@ export function spikeHitsPlayer(
  * Returns a slightly inset player hitbox for hazard checks (very crisp & fair feel)
  */
 export function getPlayerHazardRect(player: PlayerState): Rect {
-  const pad = 0.08;
+  const size = getPlayerSize(player);
+  const pad = size * 0.08;
   return {
     x: player.x + pad,
     y: player.y + pad,
-    w: PLAYER_SIZE - pad * 2,
-    h: PLAYER_SIZE - pad * 2,
+    w: size - pad * 2,
+    h: size - pad * 2,
   };
 }
 
 export function getPlayerSolidRect(player: PlayerState): Rect {
+  const size = getPlayerSize(player);
   return {
     x: player.x,
     y: player.y,
-    w: PLAYER_SIZE,
-    h: PLAYER_SIZE,
+    w: size,
+    h: size,
   };
 }
 
