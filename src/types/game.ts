@@ -72,6 +72,8 @@ export interface ColorStop {
   ground: string;
 }
 
+export type MusicTheme = 'synthwave' | 'cyberpunk' | 'hyperspace' | 'every_end';
+
 export interface LevelData {
   id: string;
   name: string;
@@ -85,7 +87,7 @@ export interface LevelData {
   /** Optional starting mode (defaults to 'cube') */
   startMode?: GameMode;
   /** Musical scale/key preset for Web Audio synth */
-  musicTheme: 'synthwave' | 'cyberpunk' | 'hyperspace';
+  musicTheme: MusicTheme;
   colorStops: ColorStop[];
   obstacles: LevelObstacle[];
   /** True for user-created custom levels stored in localStorage */

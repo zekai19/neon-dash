@@ -1,8 +1,8 @@
-type MusicTheme = 'synthwave' | 'cyberpunk' | 'hyperspace';
+import type { MusicTheme } from '../types/game';
 
 interface ThemePattern {
-  bass: number[]; // MIDI notes (16 steps)
-  lead: number[]; // MIDI notes (16 steps, 0 = rest)
+  bass: number[]; // MIDI notes (16 or 64 steps)
+  lead: number[]; // MIDI notes (16 or 64 steps, 0 = rest)
   kick: number[]; // 1 = hit
   snare: number[];
   hat: number[];
@@ -32,6 +32,39 @@ const PATTERNS: Record<MusicTheme, ThemePattern> = {
     kick: [1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0],
     snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
     hat: [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
+  },
+  // 144 BPM: Every End — Dramatic Melodic Trance (C# minor, 4-bar / 64-step progression)
+  every_end: {
+    bass: [
+      37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 44,
+      33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 40,
+      40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 47,
+      35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 42,
+    ],
+    lead: [
+      73, 0, 76, 80, 76, 0, 80, 85, 83, 0, 80, 76, 80, 76, 75, 0,
+      73, 0, 76, 81, 76, 0, 81, 85, 83, 0, 81, 80, 76, 0, 73, 0,
+      76, 0, 80, 83, 80, 0, 83, 88, 87, 0, 83, 80, 83, 80, 76, 0,
+      75, 0, 78, 83, 78, 0, 83, 87, 85, 0, 83, 80, 78, 76, 75, 0,
+    ],
+    kick: [
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0,
+    ],
+    snare: [
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1,
+    ],
+    hat: [
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1,
+    ],
   },
 };
 
@@ -142,6 +175,7 @@ class SoundEngine {
     if (!this.ctx || !this.isPlaying) return;
     const lookahead = 0.1; // seconds
     const stepDuration = 60 / this.bpm / 4; // 16th note
+    const totalSteps = PATTERNS[this.theme].bass.length;
 
     while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
       this.scheduleStep(this.currentStep, this.nextNoteTime, stepDuration);
@@ -149,7 +183,7 @@ class SoundEngine {
         this.lastBeatTime = this.nextNoteTime;
       }
       this.nextNoteTime += stepDuration;
-      this.currentStep = (this.currentStep + 1) % 16;
+      this.currentStep = (this.currentStep + 1) % totalSteps;
     }
   }
 
@@ -239,7 +273,10 @@ class SoundEngine {
     osc.frequency.setValueAtTime(freq, time);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(this.theme === 'hyperspace' ? 1100 : 780, time);
+    filter.frequency.setValueAtTime(
+      this.theme === 'hyperspace' ? 1100 : this.theme === 'every_end' ? 960 : 780,
+      time
+    );
     filter.frequency.exponentialRampToValueAtTime(180, time + dur);
     filter.Q.value = 4;
 
@@ -255,6 +292,36 @@ class SoundEngine {
 
   private triggerLead(freq: number, time: number, dur: number): void {
     if (!this.ctx || !this.masterGain) return;
+    if (this.theme === 'every_end') {
+      // Bright layered trance synth-piano lead for Every End
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, time);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 1.003, time);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3400, time);
+      filter.frequency.exponentialRampToValueAtTime(900, time + dur * 1.35);
+
+      gain.gain.setValueAtTime(0.11, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur * 1.4);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc1.start(time);
+      osc2.start(time);
+      osc1.stop(time + dur * 1.45);
+      osc2.stop(time + dur * 1.45);
+      return;
+    }
+
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 

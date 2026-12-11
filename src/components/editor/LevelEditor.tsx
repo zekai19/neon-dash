@@ -1042,18 +1042,24 @@ export function LevelEditor({
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                   Müzik Sentezi
                 </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(['synthwave', 'cyberpunk', 'hyperspace'] as const).map((th) => (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['synthwave', 'cyberpunk', 'hyperspace', 'every_end'] as const).map((th) => (
                     <button
                       key={th}
                       onClick={() => setLevel((prev) => ({ ...prev, musicTheme: th }))}
-                      className={`rounded-lg border py-1.5 text-[10px] font-semibold capitalize transition cursor-pointer ${
+                      className={`rounded-lg border py-1.5 text-[10px] font-semibold transition cursor-pointer ${
                         level.musicTheme === th
                           ? 'border-pink-400 bg-pink-400/20 text-pink-200'
                           : 'border-white/10 bg-white/5 text-slate-400'
                       }`}
                     >
-                      {th === 'synthwave' ? 'Synth' : th === 'cyberpunk' ? 'Cyber' : 'Hyper'}
+                      {th === 'synthwave'
+                        ? 'Synth'
+                        : th === 'cyberpunk'
+                          ? 'Cyber'
+                          : th === 'hyperspace'
+                            ? 'Hyper'
+                            : 'Every End'}
                     </button>
                   ))}
                 </div>

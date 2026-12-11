@@ -41,8 +41,9 @@ export function LevelSelect({
   onBack,
 }: LevelSelectProps) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center bg-gradient-to-b from-[#050821] via-[#100a2e] to-[#1a0726] px-4 py-10 overflow-y-auto">
-      <div className="w-full max-w-5xl">
+    <div className="relative h-screen w-full overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#050821] via-[#100a2e] to-[#1a0726]">
+      <div className="flex min-h-full w-full flex-col items-center px-4 py-10">
+        <div className="w-full max-w-5xl">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <button
@@ -84,7 +85,7 @@ export function LevelSelect({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-xs font-bold tracking-widest text-slate-400">
-                      BÖLÜM 0{idx + 1}
+                      BÖLÜM {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span
                       className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${DIFFICULTY_STYLES[lvl.difficulty]}`}
@@ -257,6 +258,7 @@ export function LevelSelect({
               })}
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

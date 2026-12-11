@@ -5,6 +5,7 @@ import { CubePreview } from './CubePreview';
 interface MainMenuProps {
   custom: PlayerCustomization;
   muted: boolean;
+  totalLevelsCount: number;
   featuredModeLevels: LevelData[];
   onToggleMute: () => void;
   onPlay: () => void;
@@ -31,6 +32,7 @@ const MODE_BADGES = [
 export function MainMenu({
   custom,
   muted,
+  totalLevelsCount,
   featuredModeLevels,
   onToggleMute,
   onPlay,
@@ -39,7 +41,7 @@ export function MainMenu({
   onOpenEditor,
 }: MainMenuProps) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#050821] via-[#120933] to-[#1e0728] px-4 py-10">
+    <div className="relative h-screen w-full overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#050821] via-[#120933] to-[#1e0728]">
       {/* Decorative Neon Grid Backdrop */}
       <div
         className="pointer-events-none fixed inset-0 opacity-20"
@@ -61,8 +63,10 @@ export function MainMenu({
         <span>{muted ? 'Ses Kapalı' : 'Ses Açık'}</span>
       </button>
 
-      {/* Center Content */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-4xl w-full">
+      {/* Scrollable Inner Wrapper */}
+      <div className="relative z-10 flex min-h-full w-full flex-col items-center px-4 py-10">
+        {/* Center Content */}
+        <div className="my-auto flex flex-col items-center text-center max-w-4xl w-full">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-cyan-300">
           <Zap className="h-3.5 w-3.5" />
           7 Oyun Modu · Slopes · Level Editor
@@ -96,7 +100,7 @@ export function MainMenu({
             className="group flex items-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 px-9 py-3.5 font-display text-lg font-black tracking-wider text-slate-950 shadow-lg shadow-cyan-500/30 hover:scale-105 hover:brightness-110 active:scale-95 transition cursor-pointer"
           >
             <Play className="h-6 w-6 fill-slate-950" />
-            TÜM BÖLÜMLER (9)
+            TÜM BÖLÜMLER ({totalLevelsCount})
           </button>
 
           <button
@@ -160,6 +164,7 @@ export function MainMenu({
               </button>
             ))}
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -94,7 +94,8 @@ export default function App() {
         <MainMenu
           custom={custom}
           muted={muted}
-          featuredModeLevels={LEVELS.slice(5)}
+          totalLevelsCount={LEVELS.length}
+          featuredModeLevels={[LEVELS[LEVELS.length - 1], ...LEVELS.slice(5, LEVELS.length - 1)]}
           onToggleMute={handleToggleMute}
           onPlay={() => {
             soundEngine.unlock();

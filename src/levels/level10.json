@@ -1,0 +1,137 @@
+{
+  "id": "death-corridor",
+  "name": "Death Corridor",
+  "subtitle": "EXTREME · Kan kırmızısı dar koridorlar, 4x–5x Mini Wave ve acımasız dikenler!",
+  "difficulty": "Extreme",
+  "bpm": 170,
+  "length": 640,
+  "speedMultiplier": 1.0,
+  "startMode": "cube",
+  "musicTheme": "every_end",
+  "colorStops": [
+    { "at": 0.0, "bgTop": "#0a0002", "bgBottom": "#2b0007", "accent": "#ff002b", "ground": "#0d0003" },
+    { "at": 0.3, "bgTop": "#1c0005", "bgBottom": "#4a000d", "accent": "#ff1744", "ground": "#140004" },
+    { "at": 0.6, "bgTop": "#090008", "bgBottom": "#330016", "accent": "#ff0040", "ground": "#0b0006" },
+    { "at": 1.0, "bgTop": "#240000", "bgBottom": "#590008", "accent": "#ff2a2a", "ground": "#170002" }
+  ],
+  "obstacles": [
+    { "type": "portal_speed_3", "x": 8, "y": 0.5, "w": 1.8, "h": 8.5 },
+
+    { "type": "spike", "x": 22, "y": 0 },
+    { "type": "spike", "x": 23, "y": 0 },
+    { "type": "spike", "x": 24, "y": 0 },
+
+    { "type": "block", "x": 34, "y": 0, "w": 4, "h": 1.5 },
+    { "type": "spike", "x": 38, "y": 0 },
+    { "type": "spike", "x": 39, "y": 0 },
+    { "type": "spike", "x": 40, "y": 0 },
+    { "type": "orb_yellow", "x": 41, "y": 3.0 },
+    { "type": "platform", "x": 46, "y": 3.5, "w": 7, "h": 1 },
+    { "type": "spike", "x": 49, "y": 4.5 },
+
+    { "type": "trigger_move", "x": 54, "y": 5, "groupId": 1, "moveX": 0, "moveY": 2.0, "moveDuration": 0.32 },
+    { "type": "spike", "x": 68, "y": -2, "groupId": 1 },
+    { "type": "spike", "x": 69, "y": -2, "groupId": 1 },
+    { "type": "spike", "x": 70, "y": -2, "groupId": 1 },
+
+    { "type": "pad_pink", "x": 78, "y": 0 },
+    { "type": "spike", "x": 81, "y": 0 },
+    { "type": "spike", "x": 82, "y": 0 },
+    { "type": "spike", "x": 83, "y": 0 },
+    { "type": "block", "x": 85, "y": 0, "w": 6, "h": 2 },
+
+    { "type": "portal_mini", "x": 96, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_wave", "x": 100, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_4", "x": 104, "y": 0.5, "w": 1.8, "h": 8.5 },
+
+    { "type": "slope_up", "x": 120, "y": 0, "w": 5, "h": 4.0 },
+    { "type": "block", "x": 125, "y": 0, "w": 8, "h": 4.0 },
+    { "type": "slope_down", "x": 133, "y": 0, "w": 5, "h": 4.0 },
+    { "type": "block", "x": 125, "y": 7.2, "w": 8, "h": 2.8 },
+
+    { "type": "slope_up_ceil", "x": 146, "y": 6.0, "w": 5, "h": 4.0 },
+    { "type": "block", "x": 151, "y": 6.0, "w": 8, "h": 4.0 },
+    { "type": "slope_down_ceil", "x": 159, "y": 6.0, "w": 5, "h": 4.0 },
+    { "type": "block", "x": 151, "y": 0, "w": 8, "h": 2.8 },
+
+    { "type": "trigger_move", "x": 162, "y": 5, "groupId": 2, "moveX": 0, "moveY": -1.6, "moveDuration": 0.35 },
+    { "type": "block", "x": 178, "y": 7.6, "w": 10, "h": 2.4, "groupId": 2 },
+    { "type": "block", "x": 178, "y": 0, "w": 10, "h": 2.8 },
+
+    { "type": "block", "x": 196, "y": 0, "w": 4, "h": 3.8 },
+    { "type": "block", "x": 196, "y": 7.0, "w": 4, "h": 3.0 },
+
+    { "type": "portal_normal_size", "x": 212, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_ship", "x": 216, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_2", "x": 220, "y": 0.5, "w": 1.6, "h": 8.5 },
+
+    { "type": "block", "x": 234, "y": 0, "w": 18, "h": 2.4 },
+    { "type": "spike", "x": 238, "y": 2.4 },
+    { "type": "spike", "x": 244, "y": 2.4 },
+    { "type": "spike", "x": 249, "y": 2.4 },
+    { "type": "block", "x": 234, "y": 7.4, "w": 18, "h": 2.6 },
+    { "type": "spike_down", "x": 241, "y": 6.4 },
+    { "type": "spike_down", "x": 247, "y": 6.4 },
+
+    { "type": "portal_gravity_invert", "x": 266, "y": 0.5, "w": 1.4, "h": 8.5 },
+
+    { "type": "trigger_move", "x": 272, "y": 5, "groupId": 3, "moveX": 0, "moveY": 1.6, "moveDuration": 0.45 },
+    { "type": "block", "x": 286, "y": 0, "w": 14, "h": 1.6, "groupId": 3 },
+    { "type": "block", "x": 286, "y": 7.2, "w": 14, "h": 2.8 },
+    { "type": "spike_down", "x": 292, "y": 6.2 },
+    { "type": "spike_down", "x": 293, "y": 6.2 },
+
+    { "type": "portal_gravity_normal", "x": 318, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_ufo", "x": 322, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_3", "x": 326, "y": 0.5, "w": 1.8, "h": 8.5 },
+
+    { "type": "block", "x": 342, "y": 0, "w": 4, "h": 3.4 },
+    { "type": "block", "x": 342, "y": 7.2, "w": 4, "h": 2.8 },
+    { "type": "block", "x": 358, "y": 0, "w": 4, "h": 4.6 },
+    { "type": "block", "x": 358, "y": 8.2, "w": 4, "h": 1.8 },
+
+    { "type": "portal_ball", "x": 374, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "spike", "x": 388, "y": 0 },
+    { "type": "spike", "x": 389, "y": 0 },
+    { "type": "spike", "x": 390, "y": 0 },
+    { "type": "spike_down", "x": 402, "y": 9 },
+    { "type": "spike_down", "x": 403, "y": 9 },
+    { "type": "spike_down", "x": 404, "y": 9 },
+
+    { "type": "portal_gravity_normal", "x": 416, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_mini", "x": 420, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_wave", "x": 424, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_5", "x": 428, "y": 0.5, "w": 2.2, "h": 8.5 },
+
+    { "type": "slope_up", "x": 448, "y": 0, "w": 6, "h": 4.4 },
+    { "type": "block", "x": 454, "y": 0, "w": 10, "h": 4.4 },
+    { "type": "slope_down", "x": 464, "y": 0, "w": 6, "h": 4.4 },
+    { "type": "block", "x": 454, "y": 7.5, "w": 10, "h": 2.5 },
+
+    { "type": "trigger_move", "x": 470, "y": 5, "groupId": 4, "moveX": 0, "moveY": -1.5, "moveDuration": 0.3 },
+    { "type": "slope_up_ceil", "x": 488, "y": 6.8, "w": 6, "h": 3.2, "groupId": 4 },
+    { "type": "block", "x": 494, "y": 6.8, "w": 10, "h": 3.2, "groupId": 4 },
+    { "type": "slope_down_ceil", "x": 504, "y": 6.8, "w": 6, "h": 3.2, "groupId": 4 },
+    { "type": "block", "x": 494, "y": 0, "w": 10, "h": 2.2 },
+
+    { "type": "block", "x": 524, "y": 0, "w": 5, "h": 3.6 },
+    { "type": "block", "x": 524, "y": 6.9, "w": 5, "h": 3.1 },
+
+    { "type": "portal_normal_size", "x": 544, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_cube", "x": 548, "y": 0.5, "w": 1.4, "h": 8.5 },
+    { "type": "portal_speed_3", "x": 552, "y": 0.5, "w": 1.8, "h": 8.5 },
+
+    { "type": "pad_yellow", "x": 568, "y": 0 },
+    { "type": "spike", "x": 571, "y": 0 },
+    { "type": "spike", "x": 572, "y": 0 },
+    { "type": "spike", "x": 573, "y": 0 },
+    { "type": "spike", "x": 574, "y": 0 },
+    { "type": "spike", "x": 575, "y": 0 },
+    { "type": "orb_yellow", "x": 581, "y": 4.2 },
+    { "type": "platform", "x": 588, "y": 4.0, "w": 10, "h": 1 },
+
+    { "type": "spike", "x": 612, "y": 0 },
+    { "type": "spike", "x": 613, "y": 0 },
+    { "type": "spike", "x": 614, "y": 0 }
+  ]
+}

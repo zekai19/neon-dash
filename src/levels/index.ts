@@ -8,6 +8,7 @@ import level6 from './level6.json';
 import level7 from './level7.json';
 import level8 from './level8.json';
 import level9 from './level9.json';
+import level10 from './level10.json';
 
 export const LEVELS: LevelData[] = [
   level1 as LevelData,
@@ -19,4 +20,5 @@ export const LEVELS: LevelData[] = [
   level7 as LevelData,
   level8 as LevelData,
   level9 as LevelData,
+  level10 as LevelData,
 ];
