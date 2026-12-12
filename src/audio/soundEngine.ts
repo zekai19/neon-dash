@@ -1,8 +1,10 @@
 import type { MusicTheme } from '../types/game';
 
 interface ThemePattern {
-  bass: number[]; // MIDI notes (16 or 64 steps)
-  lead: number[]; // MIDI notes (16 or 64 steps, 0 = rest)
+  bass: number[]; // MIDI notes (16, 64, or 128 steps)
+  lead: number[]; // MIDI notes (0 = rest)
+  arp?: number[]; // Optional fast 16th-note piano/bell arpeggio (0 = rest)
+  pad?: (number[] | null)[]; // Optional chord pad triggered on specific steps
   kick: number[]; // 1 = hit
   snare: number[];
   hat: number[];
@@ -33,21 +35,80 @@ const PATTERNS: Record<MusicTheme, ThemePattern> = {
     snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
     hat: [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
   },
-  // 144 BPM: Every End — Dramatic Melodic Trance (C# minor, 4-bar / 64-step progression)
+  // 150 BPM: Every End... (Dimrain47 inspired) — 8-bar / 128-step A Minor Epic Trance
+  // Progression: Am -> F -> C -> G -> Dm -> Am -> F -> E
   every_end: {
     bass: [
-      37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 49, 37, 44,
+      // Bar 1: Am (A1=33, A2=45)
       33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 40,
-      40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 47,
-      35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 47, 35, 42,
+      // Bar 2: F (F1=29, F2=41)
+      41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 48,
+      // Bar 3: C (C2=36, C3=48)
+      36, 48, 36, 48, 36, 48, 36, 48, 36, 48, 36, 48, 36, 48, 36, 43,
+      // Bar 4: G (G1=31, G2=43)
+      43, 55, 43, 55, 43, 55, 43, 55, 43, 55, 43, 55, 43, 55, 43, 50,
+      // Bar 5: Dm (D2=38, D3=50)
+      38, 50, 38, 50, 38, 50, 38, 50, 38, 50, 38, 50, 38, 50, 38, 45,
+      // Bar 6: Am (A1=33, A2=45)
+      33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 45, 33, 40,
+      // Bar 7: F (F2=41, F3=53)
+      41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 53, 41, 48,
+      // Bar 8: E (E2=40, E3=52)
+      40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 40, 52, 44, 47,
     ],
+    // Crystalline Dimrain47-style 16th-note Sytrus piano/trance arpeggio (E-A-C-E-D-C-B-C motif)
+    arp: [
+      // Bar 1: Am
+      64, 69, 72, 76, 74, 72, 71, 72, 64, 69, 72, 76, 81, 76, 72, 69,
+      // Bar 2: F
+      65, 69, 72, 77, 76, 72, 69, 72, 65, 69, 72, 77, 81, 77, 72, 69,
+      // Bar 3: C
+      60, 64, 67, 72, 74, 72, 71, 72, 60, 64, 67, 72, 79, 76, 72, 67,
+      // Bar 4: G
+      62, 67, 71, 74, 76, 74, 71, 74, 62, 67, 71, 74, 79, 74, 71, 67,
+      // Bar 5: Dm
+      62, 65, 69, 74, 76, 74, 72, 74, 62, 65, 69, 74, 81, 77, 74, 69,
+      // Bar 6: Am
+      64, 69, 72, 76, 74, 72, 71, 72, 64, 69, 72, 76, 81, 76, 72, 69,
+      // Bar 7: F
+      65, 69, 72, 77, 76, 74, 72, 69, 65, 69, 72, 77, 81, 77, 72, 69,
+      // Bar 8: E
+      64, 68, 71, 76, 79, 76, 74, 71, 64, 68, 71, 76, 83, 80, 76, 71,
+    ],
+    // Soaring emotional trance melody over the arpeggio
     lead: [
-      73, 0, 76, 80, 76, 0, 80, 85, 83, 0, 80, 76, 80, 76, 75, 0,
-      73, 0, 76, 81, 76, 0, 81, 85, 83, 0, 81, 80, 76, 0, 73, 0,
-      76, 0, 80, 83, 80, 0, 83, 88, 87, 0, 83, 80, 83, 80, 76, 0,
-      75, 0, 78, 83, 78, 0, 83, 87, 85, 0, 83, 80, 78, 76, 75, 0,
+      // Bar 1: Am
+      81, 0, 0, 79, 81, 0, 84, 0, 83, 0, 81, 0, 79, 0, 76, 0,
+      // Bar 2: F
+      77, 0, 0, 76, 77, 0, 81, 0, 79, 0, 77, 0, 76, 0, 72, 0,
+      // Bar 3: C
+      79, 0, 0, 76, 79, 0, 84, 0, 83, 0, 79, 0, 76, 0, 74, 0,
+      // Bar 4: G
+      74, 0, 0, 76, 79, 0, 83, 0, 81, 0, 79, 0, 76, 74, 71, 0,
+      // Bar 5: Dm
+      86, 0, 0, 84, 86, 0, 88, 0, 86, 0, 84, 0, 81, 0, 77, 0,
+      // Bar 6: Am
+      81, 0, 0, 83, 84, 0, 88, 0, 84, 0, 81, 0, 79, 0, 76, 0,
+      // Bar 7: F
+      77, 0, 81, 0, 84, 0, 86, 0, 84, 0, 81, 0, 79, 0, 77, 0,
+      // Bar 8: E
+      80, 0, 0, 83, 88, 0, 86, 0, 83, 0, 80, 0, 79, 76, 74, 0,
+    ],
+    pad: [
+      [57, 60, 64], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [53, 57, 60], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [60, 64, 67], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [55, 59, 62], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [50, 53, 57], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [57, 60, 64], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [53, 57, 60], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      [52, 56, 59], null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
     ],
     kick: [
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+      1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0,
       1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
       1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
       1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
@@ -58,12 +119,20 @@ const PATTERNS: Record<MusicTheme, ThemePattern> = {
       0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
       0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
       0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
     ],
     hat: [
       0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
       0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
       0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
       0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1,
+      0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1,
     ],
   },
   // 170 BPM: Code Red — Aggressive Dark Drumstep / DnB (Death Corridor)
@@ -237,6 +306,20 @@ class SoundEngine {
     if (leadNote > 0) {
       this.triggerLead(midiToFreq(leadNote), time, dur * 0.85);
     }
+
+    if (pat.arp) {
+      const arpNote = pat.arp[step];
+      if (arpNote > 0) {
+        this.triggerArp(midiToFreq(arpNote), time, dur * 0.9);
+      }
+    }
+
+    if (pat.pad) {
+      const chord = pat.pad[step];
+      if (chord && chord.length > 0) {
+        this.triggerPadChord(chord, time, dur * 15.5);
+      }
+    }
   }
 
   private triggerKick(time: number): void {
@@ -404,6 +487,56 @@ class SoundEngine {
     gain.connect(this.masterGain);
     osc.start(time);
     osc.stop(time + dur + 0.01);
+  }
+
+  private triggerArp(freq: number, time: number, dur: number): void {
+    if (!this.ctx || !this.masterGain) return;
+    // Crystalline Sytrus-style piano/bell pluck arpeggio
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(4200, time);
+    filter.frequency.exponentialRampToValueAtTime(1200, time + dur);
+
+    gain.gain.setValueAtTime(0.095, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur * 1.15);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(time);
+    osc.stop(time + dur * 1.2);
+  }
+
+  private triggerPadChord(midiNotes: number[], time: number, dur: number): void {
+    if (!this.ctx || !this.masterGain) return;
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, time);
+    filter.frequency.exponentialRampToValueAtTime(750, time + dur);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(0.045, time + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    for (const midi of midiNotes) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(midiToFreq(midi), time);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + dur + 0.02);
+    }
   }
 
   // --- Sound Effects ---
