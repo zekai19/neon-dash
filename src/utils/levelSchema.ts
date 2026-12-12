@@ -234,7 +234,8 @@ export function validateLevelJson(rawText: string): ValidationResult {
     obj.musicTheme === 'synthwave' ||
     obj.musicTheme === 'cyberpunk' ||
     obj.musicTheme === 'hyperspace' ||
-    obj.musicTheme === 'every_end'
+    obj.musicTheme === 'every_end' ||
+    obj.musicTheme === 'code_red'
       ? obj.musicTheme
       : 'synthwave';
 

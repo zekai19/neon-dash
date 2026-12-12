@@ -72,7 +72,7 @@ export interface ColorStop {
   ground: string;
 }
 
-export type MusicTheme = 'synthwave' | 'cyberpunk' | 'hyperspace' | 'every_end';
+export type MusicTheme = 'synthwave' | 'cyberpunk' | 'hyperspace' | 'every_end' | 'code_red';
 
 export interface LevelData {
   id: string;

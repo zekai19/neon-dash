@@ -66,6 +66,39 @@ const PATTERNS: Record<MusicTheme, ThemePattern> = {
       0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1,
     ],
   },
+  // 170 BPM: Code Red — Aggressive Dark Drumstep / DnB (Death Corridor)
+  code_red: {
+    bass: [
+      37, 0, 37, 49, 37, 0, 40, 37, 37, 0, 37, 44, 43, 40, 37, 0,
+      37, 0, 37, 49, 37, 0, 42, 40, 35, 0, 35, 47, 44, 42, 40, 37,
+      33, 0, 33, 45, 33, 0, 37, 33, 33, 0, 33, 40, 37, 35, 33, 0,
+      36, 0, 36, 48, 36, 0, 43, 40, 35, 35, 47, 35, 44, 42, 40, 37,
+    ],
+    lead: [
+      73, 0, 0, 76, 73, 0, 80, 0, 79, 0, 76, 0, 73, 72, 73, 0,
+      73, 0, 0, 76, 80, 0, 85, 0, 83, 0, 80, 79, 76, 0, 73, 0,
+      69, 0, 0, 73, 76, 0, 81, 0, 80, 0, 76, 0, 73, 72, 69, 0,
+      72, 0, 76, 79, 84, 0, 83, 0, 80, 79, 76, 73, 72, 73, 76, 80,
+    ],
+    kick: [
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0,
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+      1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0,
+    ],
+    snare: [
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+    ],
+    hat: [
+      1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+      1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1,
+      1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+      1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1,
+    ],
+  },
 };
 
 function midiToFreq(midi: number): number {
@@ -274,11 +307,17 @@ class SoundEngine {
 
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(
-      this.theme === 'hyperspace' ? 1100 : this.theme === 'every_end' ? 960 : 780,
+      this.theme === 'code_red'
+        ? 1350
+        : this.theme === 'hyperspace'
+          ? 1100
+          : this.theme === 'every_end'
+            ? 960
+            : 780,
       time
     );
     filter.frequency.exponentialRampToValueAtTime(180, time + dur);
-    filter.Q.value = 4;
+    filter.Q.value = this.theme === 'code_red' ? 6 : 4;
 
     gain.gain.setValueAtTime(0.24, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
@@ -292,6 +331,36 @@ class SoundEngine {
 
   private triggerLead(freq: number, time: number, dur: number): void {
     if (!this.ctx || !this.masterGain) return;
+    if (this.theme === 'code_red') {
+      // Sharp aggressive neuro/drumstep sawtooth lead for Death Corridor (Code Red)
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, time);
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(freq * 0.996, time);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2200, time);
+      filter.Q.value = 1.8;
+
+      gain.gain.setValueAtTime(0.12, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur * 1.15);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc1.start(time);
+      osc2.start(time);
+      osc1.stop(time + dur * 1.2);
+      osc2.stop(time + dur * 1.2);
+      return;
+    }
+
     if (this.theme === 'every_end') {
       // Bright layered trance synth-piano lead for Every End
       const osc1 = this.ctx.createOscillator();

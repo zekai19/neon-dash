@@ -1043,7 +1043,7 @@ export function LevelEditor({
                   Müzik Sentezi
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {(['synthwave', 'cyberpunk', 'hyperspace', 'every_end'] as const).map((th) => (
+                  {(['synthwave', 'cyberpunk', 'hyperspace', 'every_end', 'code_red'] as const).map((th) => (
                     <button
                       key={th}
                       onClick={() => setLevel((prev) => ({ ...prev, musicTheme: th }))}
@@ -1059,7 +1059,9 @@ export function LevelEditor({
                           ? 'Cyber'
                           : th === 'hyperspace'
                             ? 'Hyper'
-                            : 'Every End'}
+                            : th === 'every_end'
+                              ? 'Every End'
+                              : 'Code Red'}
                     </button>
                   ))}
                 </div>
