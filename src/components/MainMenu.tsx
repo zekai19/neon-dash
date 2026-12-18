@@ -1,4 +1,4 @@
-import { Palette, Play, Sparkles, Volume2, VolumeX, Wrench, Zap } from 'lucide-react';
+import { Copy, Palette, Play, Sparkles, Volume2, VolumeX, Wrench, Zap } from 'lucide-react';
 import type { LevelData, PlayerCustomization } from '../types/game';
 import { CubePreview } from './CubePreview';
 
@@ -10,6 +10,7 @@ interface MainMenuProps {
   onToggleMute: () => void;
   onPlay: () => void;
   onQuickPlayLevel: (level: LevelData) => void;
+  onCloneToEditor: (level: LevelData) => void;
   onOpenCustomize: () => void;
   onOpenEditor: () => void;
 }
@@ -26,6 +27,7 @@ const MODE_BADGES = [
   { name: '⚡ 5X HIZ', color: 'border-yellow-400/50 bg-yellow-400/15 text-yellow-200' },
   { name: 'MİNİ MOD', color: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
   { name: 'MOVE TRIGGER', color: 'border-orange-400/50 bg-orange-500/15 text-orange-200' },
+  { name: 'RANDOM EVENT', color: 'border-purple-400/60 bg-purple-500/20 text-purple-200' },
   { name: 'EXTREME', color: 'border-red-500/70 bg-red-600/25 text-red-200' },
 ];
 
@@ -37,6 +39,7 @@ export function MainMenu({
   onToggleMute,
   onPlay,
   onQuickPlayLevel,
+  onCloneToEditor,
   onOpenCustomize,
   onOpenEditor,
 }: MainMenuProps) {
@@ -128,16 +131,18 @@ export function MainMenu({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-left">
             {featuredModeLevels.map((lvl) => (
-              <button
+              <div
                 key={lvl.id}
-                onClick={() => onQuickPlayLevel(lvl)}
-                className={`group flex flex-col justify-between rounded-2xl border p-4 backdrop-blur hover:-translate-y-0.5 transition cursor-pointer ${
+                className={`group flex flex-col justify-between rounded-2xl border p-4 backdrop-blur hover:-translate-y-0.5 transition ${
                   lvl.difficulty === 'Extreme'
                     ? 'border-red-500/50 bg-gradient-to-b from-[#240610]/90 to-[#0d0517]/90 hover:border-red-400'
                     : 'border-white/15 bg-[#0a0f2a]/85 hover:border-cyan-400/60 hover:bg-[#0e163d]/90'
                 }`}
               >
-                <div>
+                <div
+                  onClick={() => onQuickPlayLevel(lvl)}
+                  className="cursor-pointer"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-[10px] font-bold tracking-widest text-cyan-300">
                       {lvl.bpm} BPM
@@ -157,11 +162,24 @@ export function MainMenu({
                   </h3>
                   <p className="mt-1 text-xs text-slate-400 line-clamp-2">{lvl.subtitle}</p>
                 </div>
-                <div className="mt-3 flex items-center gap-1.5 font-display text-[11px] font-bold text-emerald-300">
-                  <Play className="h-3.5 w-3.5 fill-emerald-300" />
-                  HEMEN OYNA
+                <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+                  <button
+                    onClick={() => onQuickPlayLevel(lvl)}
+                    className="flex items-center gap-1.5 font-display text-[11px] font-bold text-emerald-300 hover:text-emerald-200 transition cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-emerald-300" />
+                    OYNA
+                  </button>
+                  <button
+                    onClick={() => onCloneToEditor(lvl)}
+                    className="flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-2 py-1 font-display text-[10px] font-bold text-cyan-200 hover:bg-cyan-400/25 transition cursor-pointer"
+                    title="Level Editor'e Kopyala"
+                  >
+                    <Copy className="h-3 w-3" />
+                    EDİTÖRE KOPYALA
+                  </button>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
         </div>

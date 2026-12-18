@@ -91,6 +91,17 @@ const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
   'portal_speed_4',
   'portal_speed_5',
   'trigger_move',
+  'trigger_random',
+]);
+
+const VALID_RANDOM_EVENTS = new Set([
+  'any',
+  'gravity',
+  'speed',
+  'mode',
+  'mini',
+  'move_group',
+  'pulse',
 ]);
 
 const VALID_START_MODES = new Set([
@@ -214,6 +225,13 @@ export function validateLevelJson(rawText: string): ValidationResult {
     if (item.moveDuration !== undefined) {
       const md = Number(item.moveDuration);
       if (Number.isFinite(md) && md >= 0.05 && md <= 10) clean.moveDuration = md;
+    }
+    if (typeof item.randomEvent === 'string' && VALID_RANDOM_EVENTS.has(item.randomEvent)) {
+      clean.randomEvent = item.randomEvent as LevelObject['randomEvent'];
+    }
+    if (item.randomChance !== undefined) {
+      const rc = Math.round(Number(item.randomChance));
+      if (Number.isFinite(rc) && rc >= 1 && rc <= 100) clean.randomChance = rc;
     }
     cleanObstacles.push(clean);
   }

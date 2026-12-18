@@ -445,6 +445,49 @@ function drawEditorObject(
       );
       break;
     }
+    case 'trigger_random': {
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      // Dashed purple vertical activation line
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.65)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, yBottom + 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Glowing RANDOM EVENT trigger box
+      ctx.fillStyle = '#240b3b';
+      ctx.fillRect(x + 2, yTop + 2, w - 4, h - 4);
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 2, yTop + 2, w - 4, h - 4);
+
+      ctx.fillStyle = '#f5d0fe';
+      ctx.font = '900 9px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RND', cx, cy + 3);
+      ctx.fillStyle = '#c084fc';
+      ctx.font = '700 9px Inter, sans-serif';
+      const evLabel =
+        obs.randomEvent === 'gravity'
+          ? 'GRV'
+          : obs.randomEvent === 'speed'
+            ? 'SPD'
+            : obs.randomEvent === 'mode'
+              ? 'MOD'
+              : obs.randomEvent === 'mini'
+                ? 'MIN'
+                : obs.randomEvent === 'move_group'
+                  ? `MOV G${obs.groupId ?? 1}`
+                  : obs.randomEvent === 'pulse'
+                    ? 'SHK'
+                    : 'ANY';
+      ctx.fillText(`${evLabel} ${obs.randomChance ?? 100}%`, cx, yTop - 4);
+      break;
+    }
     case 'portal_mini':
     case 'portal_normal_size': {
       const isMini = obs.type === 'portal_mini';
@@ -542,7 +585,7 @@ function drawEditorObject(
   }
 
   // Draw Group ID badge on any tagged object (for Move Triggers)
-  if (!isGhost && obs.type !== 'trigger_move' && obs.groupId && obs.groupId > 0) {
+  if (!isGhost && obs.type !== 'trigger_move' && obs.type !== 'trigger_random' && obs.groupId && obs.groupId > 0) {
     ctx.fillStyle = '#ff9100';
     ctx.fillRect(x + 2, yTop + 2, 22, 13);
     ctx.fillStyle = '#090b18';

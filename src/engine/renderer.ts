@@ -332,7 +332,7 @@ export function renderGame(params: RenderParams): void {
 
   for (let i = 0; i < level.obstacles.length; i++) {
     const rawObs = level.obstacles[i];
-    if (rawObs.type === 'trigger_move') continue;
+    if (rawObs.type === 'trigger_move' || rawObs.type === 'trigger_random') continue;
     const off = objectOffsets[i];
     const effX = rawObs.x + (off ? off.x : 0);
     const effY = rawObs.y + (off ? off.y : 0);

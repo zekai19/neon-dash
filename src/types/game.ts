@@ -38,7 +38,17 @@ export type ObstacleType =
   | 'portal_speed_3'
   | 'portal_speed_4'
   | 'portal_speed_5'
-  | 'trigger_move';
+  | 'trigger_move'
+  | 'trigger_random';
+
+export type RandomEventType =
+  | 'any'
+  | 'gravity'
+  | 'speed'
+  | 'mode'
+  | 'mini'
+  | 'move_group'
+  | 'pulse';
 
 export interface LevelObstacle {
   type: ObstacleType;
@@ -58,6 +68,10 @@ export interface LevelObstacle {
   moveY?: number;
   /** Move animation duration in seconds (only for trigger_move) */
   moveDuration?: number;
+  /** Event pool for trigger_random ('any' picks randomly from all events) */
+  randomEvent?: RandomEventType;
+  /** Trigger probability percentage 10..100 (only for trigger_random, defaults to 100) */
+  randomChance?: number;
 }
 
 /** Standard alias for level objects used in both built-in levels and Level Editor */
@@ -163,4 +177,5 @@ export interface GameHUDState {
   paused: boolean;
   won: boolean;
   bestPercent: number;
+  eventBanner?: string | null;
 }

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   FilePlus2,
   Flag,
@@ -24,6 +25,7 @@ import {
   loadCustomLevels,
   saveCustomLevel,
 } from '../../storage/customLevels';
+import { LEVELS } from '../../levels';
 import type {
   GameMode,
   LevelData,
@@ -80,6 +82,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'portal_speed_4', label: '4x Hız Portalı', badgeColor: '#ff2a55', short: '4x' },
   { tool: 'portal_speed_5', label: '⚡ 5x Hiper Hız', badgeColor: '#ffe600', short: '5X' },
   { tool: 'trigger_move', label: 'Hareket Tetikleyici', badgeColor: '#ff9100', short: 'MOV' },
+  { tool: 'trigger_random', label: 'Rastgele Olay', badgeColor: '#c084fc', short: 'RND' },
   { tool: 'start_marker', label: 'Test Başlangıç X', badgeColor: '#10ff88', short: 'STX' },
   { tool: 'finish', label: 'Bitiş Çizgisi', badgeColor: '#34d399', short: 'END' },
 ];
@@ -276,6 +279,9 @@ export function LevelEditor({
           ...(sz.h !== 1 ? { h: sz.h } : {}),
           ...(tool === 'trigger_move'
             ? { groupId: 1, moveX: 0, moveY: 2, moveDuration: 0.45 }
+            : {}),
+          ...(tool === 'trigger_random'
+            ? { randomEvent: 'any', randomChance: 100 }
             : {}),
         };
         const nextObstacles = [...prev.obstacles, newObj];
@@ -862,6 +868,71 @@ export function LevelEditor({
                   </div>
                 )}
 
+                {/* Random Event Trigger controls */}
+                {selectedObj.type === 'trigger_random' && (
+                  <div className="flex items-center gap-1.5 border-l border-white/15 pl-2">
+                    <button
+                      onClick={() => {
+                        const order = [
+                          'any',
+                          'gravity',
+                          'speed',
+                          'mode',
+                          'mini',
+                          'move_group',
+                          'pulse',
+                        ] as const;
+                        const cur = selectedObj.randomEvent ?? 'any';
+                        const next = order[(order.indexOf(cur) + 1) % order.length];
+                        updateSelectedProps({
+                          randomEvent: next,
+                          ...(next === 'move_group' && !selectedObj.groupId ? { groupId: 1 } : {}),
+                        });
+                      }}
+                      className="rounded bg-purple-500/25 border border-purple-400/40 px-2 py-0.5 text-[10px] font-bold text-purple-200 hover:bg-purple-500/40 cursor-pointer"
+                      title="Olay Türünü Değiştir"
+                    >
+                      Olay:{' '}
+                      {selectedObj.randomEvent === 'gravity'
+                        ? 'Yerçekimi'
+                        : selectedObj.randomEvent === 'speed'
+                          ? 'Hız'
+                          : selectedObj.randomEvent === 'mode'
+                            ? 'Mod'
+                            : selectedObj.randomEvent === 'mini'
+                              ? 'Mini'
+                              : selectedObj.randomEvent === 'move_group'
+                                ? 'Grup Hareket'
+                                : selectedObj.randomEvent === 'pulse'
+                                  ? 'Şok'
+                                  : 'Tümü'}
+                    </button>
+                    <span className="text-[10px] text-purple-300 font-bold">
+                      %{selectedObj.randomChance ?? 100}
+                    </span>
+                    <button
+                      onClick={() =>
+                        updateSelectedProps({
+                          randomChance: Math.max(10, (selectedObj.randomChance ?? 100) - 10),
+                        })
+                      }
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <button
+                      onClick={() =>
+                        updateSelectedProps({
+                          randomChance: Math.min(100, (selectedObj.randomChance ?? 100) + 10),
+                        })
+                      }
+                      className="rounded bg-white/10 px-1.5 py-0.5 hover:bg-white/20 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+
                 <button
                   onClick={deleteSelected}
                   className="flex items-center gap-1 rounded-lg border border-pink-400/40 bg-pink-500/20 px-2.5 py-1 text-[11px] font-bold text-pink-200 hover:bg-pink-500/30 cursor-pointer"
@@ -974,7 +1045,7 @@ export function LevelEditor({
                 <input
                   type="range"
                   min={50}
-                  max={500}
+                  max={1500}
                   step={10}
                   value={level.length}
                   onChange={(e) =>
@@ -1176,6 +1247,51 @@ export function LevelEditor({
                   </div>
                 ))
               )}
+
+              <div className="pt-3 mt-3 border-t border-white/10 space-y-2">
+                <div className="text-[10px] font-display font-bold uppercase tracking-wider text-cyan-300">
+                  Ana Bölümlerden Kopyala
+                </div>
+                {LEVELS.map((builtIn) => (
+                  <div
+                    key={builtIn.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-display text-[11px] font-bold text-white truncate">
+                        {builtIn.name}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {builtIn.bpm} BPM · {builtIn.obstacles.length} nesne
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        pushUndo(level);
+                        const cloned: LevelData = {
+                          ...builtIn,
+                          id: `custom-${Date.now()}`,
+                          name: `${builtIn.name} (Kopya)`,
+                          subtitle: `${builtIn.name} bölümünden kopyalandı`,
+                          colorStops: builtIn.colorStops.map((s) => ({ ...s })),
+                          obstacles: builtIn.obstacles.map((o) => ({ ...o })),
+                          isCustom: true,
+                        };
+                        setLevel(cloned);
+                        setSelectedIndex(null);
+                        setCameraX(0);
+                        setTestStartX(0);
+                        flashToast(`${builtIn.name} editöre kopyalandı!`);
+                      }}
+                      className="shrink-0 flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-400/15 px-2 py-1 text-[10px] font-bold text-cyan-200 hover:bg-cyan-400/30 cursor-pointer"
+                      title="Editöre Kopyala"
+                    >
+                      <Copy className="h-3 w-3" />
+                      KOPYALA
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </aside>

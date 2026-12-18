@@ -221,6 +221,11 @@ export function GameView({
                 style={{ width: `${hud.progress}%` }}
               />
             </div>
+            {hud.eventBanner && (
+              <div className="mt-2 rounded-full border border-purple-400/70 bg-purple-950/85 px-4 py-1 font-display text-[11px] font-bold tracking-wider text-purple-100 shadow-[0_0_16px_rgba(192,132,252,0.55)] backdrop-blur animate-pulse">
+                {hud.eventBanner}
+              </div>
+            )}
           </div>
 
           {/* Right Controls */}

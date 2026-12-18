@@ -83,6 +83,21 @@ export default function App() {
     setScreen('editor');
   }, []);
 
+  const handleCloneToEditor = useCallback((source: LevelData) => {
+    soundEngine.unlock();
+    const cloned: LevelData = {
+      ...source,
+      id: `custom-${Date.now()}`,
+      name: `${source.name} (Kopya)`,
+      subtitle: `${source.name} bölümünden kopyalandı`,
+      colorStops: source.colorStops.map((s) => ({ ...s })),
+      obstacles: source.obstacles.map((o) => ({ ...o })),
+      isCustom: true,
+    };
+    setEditingLevel(cloned);
+    setScreen('editor');
+  }, []);
+
   const handleDeleteCustomLevel = useCallback((levelId: string) => {
     const next = deleteCustomLevel(levelId);
     setCustomLevels(next);
@@ -102,6 +117,7 @@ export default function App() {
             setScreen('levels');
           }}
           onQuickPlayLevel={(lvl) => handleSelectLevel(lvl, false)}
+          onCloneToEditor={handleCloneToEditor}
           onOpenCustomize={() => setShowCustomize(true)}
           onOpenEditor={() => handleOpenEditor(null)}
         />
@@ -113,6 +129,7 @@ export default function App() {
           customLevels={customLevels}
           progressMap={progressMap}
           onSelectLevel={handleSelectLevel}
+          onCloneToEditor={handleCloneToEditor}
           onEditCustomLevel={(lvl) => handleOpenEditor(lvl)}
           onDeleteCustomLevel={handleDeleteCustomLevel}
           onOpenEditor={() => handleOpenEditor(null)}

@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  Copy,
   Diamond,
   Music,
   Pencil,
@@ -16,6 +17,7 @@ interface LevelSelectProps {
   customLevels: LevelData[];
   progressMap: Record<string, LevelProgress>;
   onSelectLevel: (level: LevelData, practiceMode: boolean) => void;
+  onCloneToEditor: (level: LevelData) => void;
   onEditCustomLevel: (level: LevelData) => void;
   onDeleteCustomLevel: (levelId: string) => void;
   onOpenEditor: () => void;
@@ -35,6 +37,7 @@ export function LevelSelect({
   customLevels,
   progressMap,
   onSelectLevel,
+  onCloneToEditor,
   onEditCustomLevel,
   onDeleteCustomLevel,
   onOpenEditor,
@@ -157,6 +160,13 @@ export function LevelSelect({
                   >
                     <Diamond className="h-3.5 w-3.5 fill-emerald-400" />
                     PRATİK MODU
+                  </button>
+                  <button
+                    onClick={() => onCloneToEditor(lvl)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-400/10 py-2 font-display text-[11px] font-bold tracking-wider text-cyan-200 hover:bg-cyan-400/20 active:scale-[0.98] transition cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    EDİTÖRE KOPYALA
                   </button>
                 </div>
               </div>

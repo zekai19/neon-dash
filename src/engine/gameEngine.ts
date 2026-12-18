@@ -2,9 +2,12 @@ import { soundEngine } from '../audio/soundEngine';
 import type {
   Checkpoint,
   GameHUDState,
+  GameMode,
   LevelData,
+  LevelObstacle,
   PlayerCustomization,
   PlayerState,
+  RandomEventType,
 } from '../types/game';
 import {
   getObstacleRect,
@@ -102,6 +105,8 @@ export class GameEngine {
   private shakeTimer = 0;
   private trailTimer = 0;
   private hudEmitTimer = 0;
+  private eventBanner: string | null = null;
+  private eventBannerTimer = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -133,6 +138,8 @@ export class GameEngine {
   private resetObjectOffsets(): void {
     this.objectOffsets = this.level.obstacles.map(() => ({ x: 0, y: 0 }));
     this.activeMoves = [];
+    this.eventBanner = null;
+    this.eventBannerTimer = 0;
   }
 
   private createInitialPlayer(): PlayerState {
@@ -637,21 +644,39 @@ export class GameEngine {
   }
 
   private updateMoveTriggers(dt: number): void {
-    // 1. Activate any trigger_move once player crosses its X coordinate
+    if (this.eventBannerTimer > 0) {
+      this.eventBannerTimer -= dt;
+      if (this.eventBannerTimer <= 0) {
+        this.eventBannerTimer = 0;
+        this.eventBanner = null;
+        this.emitHUD();
+      }
+    }
+
+    // 1. Activate any trigger_move or trigger_random once player crosses its X coordinate
     for (let i = 0; i < this.level.obstacles.length; i++) {
       const obs = this.level.obstacles[i];
-      if (obs.type !== 'trigger_move' || this.triggeredIndices.has(i)) continue;
+      if (
+        (obs.type !== 'trigger_move' && obs.type !== 'trigger_random') ||
+        this.triggeredIndices.has(i)
+      ) {
+        continue;
+      }
       if (this.player.x >= obs.x) {
         this.triggeredIndices.add(i);
-        const gid = obs.groupId ?? 1;
-        this.activeMoves.push({
-          groupId: gid,
-          dx: obs.moveX ?? 0,
-          dy: obs.moveY ?? 2,
-          duration: Math.max(0.05, obs.moveDuration ?? 0.45),
-          elapsed: 0,
-          prevEased: 0,
-        });
+        if (obs.type === 'trigger_move') {
+          const gid = obs.groupId ?? 1;
+          this.activeMoves.push({
+            groupId: gid,
+            dx: obs.moveX ?? 0,
+            dy: obs.moveY ?? 2,
+            duration: Math.max(0.05, obs.moveDuration ?? 0.45),
+            elapsed: 0,
+            prevEased: 0,
+          });
+        } else {
+          this.executeRandomEvent(obs);
+        }
       }
     }
 
@@ -669,7 +694,7 @@ export class GameEngine {
 
       for (let j = 0; j < this.level.obstacles.length; j++) {
         const target = this.level.obstacles[j];
-        if (target.type === 'trigger_move') continue;
+        if (target.type === 'trigger_move' || target.type === 'trigger_random') continue;
         if (target.groupId === mv.groupId) {
           this.objectOffsets[j].x += stepX;
           this.objectOffsets[j].y += stepY;
@@ -680,6 +705,121 @@ export class GameEngine {
         this.activeMoves.splice(m, 1);
       }
     }
+  }
+
+  private executeRandomEvent(obs: LevelObstacle): void {
+    const chance = obs.randomChance ?? 100;
+    if (Math.random() * 100 >= chance) {
+      this.eventBanner = `🎲 RASTGELE OLAY (%${chance}): PAS GEÇİLDİ`;
+      this.eventBannerTimer = 1.4;
+      this.emitHUD();
+      return;
+    }
+
+    const pool: Exclude<RandomEventType, 'any'>[] = [
+      'gravity',
+      'speed',
+      'mode',
+      'mini',
+      'pulse',
+    ];
+    if (obs.groupId && obs.groupId > 0) {
+      pool.push('move_group');
+    }
+
+    const chosen: Exclude<RandomEventType, 'any'> =
+      !obs.randomEvent || obs.randomEvent === 'any'
+        ? pool[Math.floor(Math.random() * pool.length)]
+        : obs.randomEvent;
+
+    const px = this.player.x + 0.5;
+    const py = this.player.y + 0.5;
+
+    switch (chosen) {
+      case 'gravity': {
+        this.player.gravityDir = this.player.gravityDir === 1 ? -1 : 1;
+        this.player.vy = this.player.gravityDir === -1 ? Math.max(this.player.vy, 6) : Math.min(this.player.vy, -6);
+        soundEngine.playPortal();
+        this.particles.spawnRingBurst(px, py, '#ffe600');
+        this.eventBanner =
+          this.player.gravityDir === -1
+            ? '🎲 RASTGELE OLAY: ▲ TERS YERÇEKİMİ!'
+            : '🎲 RASTGELE OLAY: ▼ NORMAL YERÇEKİMİ!';
+        break;
+      }
+      case 'speed': {
+        const speeds = Object.values(SPEED_PORTAL_MAP).filter(
+          (s) => s.label !== this.player.speedLabel
+        );
+        const picked = speeds[Math.floor(Math.random() * speeds.length)] ?? SPEED_PORTAL_MAP.portal_speed_3;
+        this.player.speedMult = picked.mult;
+        this.player.speedLabel = picked.label;
+        soundEngine.playPortal();
+        this.particles.spawnRingBurst(px, py, picked.color);
+        this.eventBanner = `🎲 RASTGELE OLAY: ⚡ ${picked.label.toUpperCase()} HIZ!`;
+        break;
+      }
+      case 'mode': {
+        const allModes: { id: GameMode; label: string; color: string }[] = [
+          { id: 'cube', label: 'KÜP', color: '#10ff88' },
+          { id: 'ship', label: 'GEMİ', color: '#ff38b8' },
+          { id: 'ufo', label: 'UFO', color: '#ff9f1c' },
+          { id: 'wave', label: 'WAVE', color: '#00f0ff' },
+          { id: 'ball', label: 'BALL', color: '#ff4fd8' },
+          { id: 'robot', label: 'ROBOT', color: '#e2e8f0' },
+          { id: 'spider', label: 'SPIDER', color: '#b94dff' },
+        ];
+        const candidates = allModes.filter((m) => m.id !== this.player.mode);
+        const picked = candidates[Math.floor(Math.random() * candidates.length)] ?? allModes[0];
+        this.player.mode = picked.id;
+        if (picked.id === 'wave') {
+          this.waveTrail = [{ x: px, y: py }];
+        } else if (picked.id === 'ship' || picked.id === 'ufo') {
+          this.player.vy *= 0.4;
+        }
+        soundEngine.playPortal();
+        this.particles.spawnRingBurst(px, py, picked.color);
+        this.eventBanner = `🎲 RASTGELE OLAY: ${picked.label} MODU!`;
+        break;
+      }
+      case 'mini': {
+        this.player.mini = !this.player.mini;
+        soundEngine.playPortal();
+        this.particles.spawnRingBurst(px, py, this.player.mini ? '#ff4fd8' : '#10ff88');
+        this.eventBanner = this.player.mini
+          ? '🎲 RASTGELE OLAY: MİNİ MOD!'
+          : '🎲 RASTGELE OLAY: NORMAL BOYUT!';
+        break;
+      }
+      case 'move_group': {
+        const gid = obs.groupId && obs.groupId > 0 ? obs.groupId : 1;
+        const deltas = [-3, -2, 2, 3];
+        const dy = deltas[Math.floor(Math.random() * deltas.length)];
+        this.activeMoves.push({
+          groupId: gid,
+          dx: 0,
+          dy,
+          duration: 0.35,
+          elapsed: 0,
+          prevEased: 0,
+        });
+        soundEngine.playCheckpoint();
+        this.particles.spawnRingBurst(px, py, '#ff9100');
+        this.eventBanner = `🎲 RASTGELE OLAY: GRUP ${gid} (${dy > 0 ? '+' : ''}${dy}Y)!`;
+        break;
+      }
+      case 'pulse': {
+        this.shakeTimer = 0.24;
+        soundEngine.playOrb();
+        this.particles.spawnRingBurst(px, py, '#c084fc');
+        this.particles.spawnRingBurst(px, py, '#00f0ff');
+        this.eventBanner = '🎲 RASTGELE OLAY: NEON ŞOK DALGASI!';
+        break;
+      }
+    }
+
+    this.eventBannerTimer = 1.9;
+    this.emitHUD();
   }
 
   private resolveObstacles(prevY: number): void {
@@ -693,7 +833,7 @@ export class GameEngine {
 
     for (let i = 0; i < this.level.obstacles.length; i++) {
       const rawObs = this.level.obstacles[i];
-      if (rawObs.type === 'trigger_move') continue;
+      if (rawObs.type === 'trigger_move' || rawObs.type === 'trigger_random') continue;
       const off = this.objectOffsets[i];
       const effX = rawObs.x + (off ? off.x : 0);
       const effY = rawObs.y + (off ? off.y : 0);
@@ -1080,6 +1220,7 @@ export class GameEngine {
       paused: this.paused,
       won: this.player.won,
       bestPercent: this.bestPercent,
+      eventBanner: this.eventBanner,
     });
   }
 }
