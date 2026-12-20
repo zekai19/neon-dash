@@ -907,9 +907,18 @@ function drawObstacle(
     }
 
     case 'pad_yellow':
-    case 'pad_pink': {
-      const col = obs.type === 'pad_yellow' ? '#ffe600' : '#ff4fd8';
-      const padH = 12;
+    case 'pad_pink':
+    case 'pad_red':
+    case 'pad_blue': {
+      const col =
+        obs.type === 'pad_red'
+          ? '#ff2a2a'
+          : obs.type === 'pad_blue'
+            ? '#00d4ff'
+            : obs.type === 'pad_yellow'
+              ? '#ffe600'
+              : '#ff4fd8';
+      const padH = obs.type === 'pad_red' ? 14 : 12;
       ctx.shadowColor = col;
       ctx.shadowBlur = 16;
       ctx.fillStyle = col;
@@ -922,13 +931,29 @@ function drawObstacle(
     }
 
     case 'orb_yellow':
-    case 'orb_pink': {
-      const col = obs.type === 'orb_yellow' ? '#ffe600' : '#ff4fd8';
+    case 'orb_pink':
+    case 'orb_red':
+    case 'orb_blue':
+    case 'orb_black':
+    case 'orb_green': {
+      const isBlack = obs.type === 'orb_black';
+      const col =
+        obs.type === 'orb_red'
+          ? '#ff2a2a'
+          : obs.type === 'orb_blue'
+            ? '#00d4ff'
+            : obs.type === 'orb_green'
+              ? '#22ff66'
+              : isBlack
+                ? '#e2e8f0'
+                : obs.type === 'orb_yellow'
+                  ? '#ffe600'
+                  : '#ff4fd8';
       const cx = x + w / 2;
       const cy = yTop + h / 2;
       const r = TILE_SIZE * 0.36 + Math.sin(time * 8) * 2 + beatPulse * 3;
 
-      ctx.shadowColor = col;
+      ctx.shadowColor = isBlack ? '#a855f7' : col;
       ctx.shadowBlur = orbTriggered ? 28 : 16;
       ctx.strokeStyle = col;
       ctx.lineWidth = 3;
@@ -936,14 +961,14 @@ function drawObstacle(
       ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = orbTriggered ? '#ffffff' : col;
+      ctx.fillStyle = orbTriggered ? '#ffffff' : isBlack ? '#07070d' : col;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isBlack ? '#a855f7' : '#ffffff';
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * (isBlack ? 0.26 : 0.34), 0, Math.PI * 2);
       ctx.fill();
       break;
     }

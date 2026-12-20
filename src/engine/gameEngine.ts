@@ -31,9 +31,15 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MAX_FRAME_DT,
+  ORB_BLACK_VEL,
+  ORB_BLUE_VEL,
+  ORB_GREEN_VEL,
   ORB_PINK_VEL,
+  ORB_RED_VEL,
   ORB_YELLOW_VEL,
+  PAD_BLUE_VEL,
   PAD_PINK_VEL,
+  PAD_RED_VEL,
   PAD_YELLOW_VEL,
   PLAYER_SIZE,
   RESPAWN_DELAY,
@@ -1064,26 +1070,47 @@ export class GameEngine {
         }
 
         case 'pad_yellow':
-        case 'pad_pink': {
+        case 'pad_pink':
+        case 'pad_red':
+        case 'pad_blue': {
           if (padOrbTriggered.has(i)) break;
           const padRect = { x: oRect.x, y: oRect.y, w: oRect.w, h: 0.45 };
           if (rectsOverlap(pSolid, padRect)) {
             padOrbTriggered.add(i);
-            const boost = obs.type === 'pad_yellow' ? PAD_YELLOW_VEL : PAD_PINK_VEL;
-            p.vy = boost * p.gravityDir;
             p.onGround = false;
-            soundEngine.playPad();
-            this.particles.spawnRingBurst(
-              oRect.x + oRect.w * 0.5,
-              oRect.y + 0.2,
-              obs.type === 'pad_yellow' ? '#ffe600' : '#ff4fd8'
-            );
+            if (obs.type === 'pad_blue') {
+              p.gravityDir = p.gravityDir === 1 ? -1 : 1;
+              p.vy = -PAD_BLUE_VEL * p.gravityDir;
+              soundEngine.playPortal();
+              this.particles.spawnRingBurst(oRect.x + oRect.w * 0.5, oRect.y + 0.2, '#00d4ff');
+              this.emitHUD();
+            } else {
+              const boost =
+                obs.type === 'pad_red'
+                  ? PAD_RED_VEL
+                  : obs.type === 'pad_yellow'
+                    ? PAD_YELLOW_VEL
+                    : PAD_PINK_VEL;
+              const col =
+                obs.type === 'pad_red'
+                  ? '#ff2a2a'
+                  : obs.type === 'pad_yellow'
+                    ? '#ffe600'
+                    : '#ff4fd8';
+              p.vy = boost * p.gravityDir;
+              soundEngine.playPad();
+              this.particles.spawnRingBurst(oRect.x + oRect.w * 0.5, oRect.y + 0.2, col);
+            }
           }
           break;
         }
 
         case 'orb_yellow':
-        case 'orb_pink': {
+        case 'orb_pink':
+        case 'orb_red':
+        case 'orb_blue':
+        case 'orb_black':
+        case 'orb_green': {
           if (padOrbTriggered.has(i)) break;
           const orbRect = {
             x: oRect.x - 0.25,
@@ -1094,15 +1121,43 @@ export class GameEngine {
           if (this.orbBuffer && rectsOverlap(pSolid, orbRect)) {
             padOrbTriggered.add(i);
             if (!this.dualPlayer) this.orbBuffer = false;
-            const boost = obs.type === 'orb_yellow' ? ORB_YELLOW_VEL : ORB_PINK_VEL;
-            p.vy = boost * p.gravityDir;
             p.onGround = false;
-            soundEngine.playOrb();
-            this.particles.spawnRingBurst(
-              oRect.x + oRect.w * 0.5,
-              oRect.y + oRect.h * 0.5,
-              obs.type === 'orb_yellow' ? '#ffe600' : '#ff4fd8'
-            );
+            const cx = oRect.x + oRect.w * 0.5;
+            const cy = oRect.y + oRect.h * 0.5;
+
+            if (obs.type === 'orb_blue') {
+              p.gravityDir = p.gravityDir === 1 ? -1 : 1;
+              p.vy = -ORB_BLUE_VEL * p.gravityDir;
+              soundEngine.playPortal();
+              this.particles.spawnRingBurst(cx, cy, '#00d4ff');
+              this.emitHUD();
+            } else if (obs.type === 'orb_green') {
+              p.gravityDir = p.gravityDir === 1 ? -1 : 1;
+              p.vy = -ORB_GREEN_VEL * p.gravityDir;
+              soundEngine.playPortal();
+              this.particles.spawnRingBurst(cx, cy, '#22ff66');
+              this.emitHUD();
+            } else if (obs.type === 'orb_black') {
+              p.vy = -ORB_BLACK_VEL * p.gravityDir;
+              soundEngine.playOrb();
+              this.particles.spawnRingBurst(cx, cy, '#ffffff');
+            } else {
+              const boost =
+                obs.type === 'orb_red'
+                  ? ORB_RED_VEL
+                  : obs.type === 'orb_yellow'
+                    ? ORB_YELLOW_VEL
+                    : ORB_PINK_VEL;
+              const col =
+                obs.type === 'orb_red'
+                  ? '#ff2a2a'
+                  : obs.type === 'orb_yellow'
+                    ? '#ffe600'
+                    : '#ff4fd8';
+              p.vy = boost * p.gravityDir;
+              soundEngine.playOrb();
+              this.particles.spawnRingBurst(cx, cy, col);
+            }
           }
           break;
         }

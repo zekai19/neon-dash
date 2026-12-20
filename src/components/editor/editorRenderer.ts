@@ -359,8 +359,17 @@ function drawEditorObject(
       break;
     }
     case 'pad_yellow':
-    case 'pad_pink': {
-      const col = obs.type === 'pad_yellow' ? '#ffe600' : '#ff4fd8';
+    case 'pad_pink':
+    case 'pad_red':
+    case 'pad_blue': {
+      const col =
+        obs.type === 'pad_red'
+          ? '#ff2a2a'
+          : obs.type === 'pad_blue'
+            ? '#00d4ff'
+            : obs.type === 'pad_yellow'
+              ? '#ffe600'
+              : '#ff4fd8';
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.ellipse(x + w / 2, yBottom - 2, w * 0.44, Math.max(6, tilePx * 0.22), 0, Math.PI, 0);
@@ -368,8 +377,24 @@ function drawEditorObject(
       break;
     }
     case 'orb_yellow':
-    case 'orb_pink': {
-      const col = obs.type === 'orb_yellow' ? '#ffe600' : '#ff4fd8';
+    case 'orb_pink':
+    case 'orb_red':
+    case 'orb_blue':
+    case 'orb_black':
+    case 'orb_green': {
+      const isBlack = obs.type === 'orb_black';
+      const col =
+        obs.type === 'orb_red'
+          ? '#ff2a2a'
+          : obs.type === 'orb_blue'
+            ? '#00d4ff'
+            : obs.type === 'orb_green'
+              ? '#22ff66'
+              : isBlack
+                ? '#e2e8f0'
+                : obs.type === 'orb_yellow'
+                  ? '#ffe600'
+                  : '#ff4fd8';
       const cx = x + w / 2;
       const cy = yTop + h / 2;
       const r = tilePx * 0.34;
@@ -378,10 +403,16 @@ function drawEditorObject(
       ctx.beginPath();
       ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = col;
+      ctx.fillStyle = isBlack ? '#07070d' : col;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.7, 0, Math.PI * 2);
       ctx.fill();
+      if (isBlack) {
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
       break;
     }
     case 'slope_up':

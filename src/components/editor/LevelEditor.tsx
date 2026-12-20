@@ -62,8 +62,14 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'spike_down', label: 'Ters Diken ▼', badgeColor: '#fb7185', short: 'INV' },
   { tool: 'pad_yellow', label: 'Sarı Rampa', badgeColor: '#ffe600', short: 'PAD' },
   { tool: 'pad_pink', label: 'Pembe Rampa', badgeColor: '#ff4fd8', short: 'PPD' },
+  { tool: 'pad_red', label: 'Kırmızı Rampa', badgeColor: '#ff2a2a', short: 'RPD' },
+  { tool: 'pad_blue', label: 'Mavi Rampa', badgeColor: '#00d4ff', short: 'BPD' },
   { tool: 'orb_yellow', label: 'Sarı Küre', badgeColor: '#facc15', short: 'ORB' },
   { tool: 'orb_pink', label: 'Pembe Küre', badgeColor: '#f472b6', short: 'POB' },
+  { tool: 'orb_red', label: 'Kırmızı Küre', badgeColor: '#ff2a2a', short: 'ROB' },
+  { tool: 'orb_blue', label: 'Mavi Küre', badgeColor: '#00d4ff', short: 'BOB' },
+  { tool: 'orb_green', label: 'Yeşil Küre', badgeColor: '#22ff66', short: 'GOB' },
+  { tool: 'orb_black', label: 'Siyah Küre', badgeColor: '#a855f7', short: 'KOB' },
   { tool: 'portal_cube', label: 'Küp Portalı', badgeColor: '#10ff88', short: 'CUB' },
   { tool: 'portal_ship', label: 'Gemi Portalı', badgeColor: '#ff38b8', short: 'SHP' },
   { tool: 'portal_ufo', label: 'UFO Portalı', badgeColor: '#ff9f1c', short: 'UFO' },
@@ -144,10 +150,22 @@ function flipObstacleType(type: ObstacleType): ObstacleType {
     case 'pad_yellow':
       return 'pad_pink';
     case 'pad_pink':
+      return 'pad_red';
+    case 'pad_red':
+      return 'pad_blue';
+    case 'pad_blue':
       return 'pad_yellow';
     case 'orb_yellow':
       return 'orb_pink';
     case 'orb_pink':
+      return 'orb_red';
+    case 'orb_red':
+      return 'orb_blue';
+    case 'orb_blue':
+      return 'orb_green';
+    case 'orb_green':
+      return 'orb_black';
+    case 'orb_black':
       return 'orb_yellow';
     default:
       return type;

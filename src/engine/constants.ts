@@ -57,8 +57,14 @@ export const SPIDER_MAX_FALL_VEL = 28.0;
 /** Interactive elements */
 export const PAD_YELLOW_VEL = 25.2;
 export const PAD_PINK_VEL = 17.6;
+export const PAD_RED_VEL = 31.5;
+export const PAD_BLUE_VEL = 12.5;
 export const ORB_YELLOW_VEL = 19.6;
 export const ORB_PINK_VEL = 15.8;
+export const ORB_RED_VEL = 25.5;
+export const ORB_BLUE_VEL = 11.5;
+export const ORB_BLACK_VEL = 26.5;
+export const ORB_GREEN_VEL = 21.0;
 
 /** Respawn delay in seconds (0.6s instant respawn) */
 export const RESPAWN_DELAY = 0.6;
