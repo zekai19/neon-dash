@@ -387,191 +387,50 @@ export class GameEngine {
     }
 
     const speed = getTilesPerSecond(this.level.bpm, this.player.speedMult);
-    const pSize = getPlayerSize(this.player);
-    const jumpScale = this.player.mini ? 0.88 : 1.0;
-    const gravScale = this.player.mini ? 1.15 : 1.0;
     const prevY = this.player.y;
+    const dualPrevY = this.dualPlayer ? this.dualPlayer.y : 0;
     const pressedThisTick = this.justPressed;
     this.justPressed = false;
 
-    // Horizontal motion
+    // Horizontal motion (synchronized between primary & dual player)
     this.player.x += speed * dt;
+    if (this.dualPlayer) {
+      this.dualPlayer.x = this.player.x;
+      this.dualPlayer.speedMult = this.player.speedMult;
+      this.dualPlayer.speedLabel = this.player.speedLabel;
+      this.dualPlayer.mini = this.player.mini;
+    }
 
-    // Update Move Triggers & Active Object Animations
+    // Update Move & Random Triggers + Active Object Animations
     this.updateMoveTriggers(dt);
 
-    // Vertical physics per mode
-    switch (this.player.mode) {
-      case 'cube': {
-        if (this.inputHeld && this.player.onGround) {
-          this.player.vy = CUBE_JUMP_VEL * jumpScale * this.player.gravityDir;
-          this.player.onGround = false;
-          this.orbBuffer = false;
-          soundEngine.playJump();
-        }
-        this.player.vy += CUBE_GRAVITY * gravScale * this.player.gravityDir * dt;
-        this.player.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, this.player.vy));
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'ship': {
-        const shipScale = this.player.mini ? 1.18 : 1.0;
-        const grav = SHIP_GRAVITY * shipScale * this.player.gravityDir;
-        const thrust = this.inputHeld ? SHIP_THRUST * shipScale * this.player.gravityDir : 0;
-        this.player.vy += (grav + thrust) * dt;
-        this.player.vy = Math.max(-SHIP_MAX_VEL, Math.min(SHIP_MAX_VEL, this.player.vy));
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'ufo': {
-        if (pressedThisTick) {
-          this.player.vy = UFO_JUMP_VEL * jumpScale * this.player.gravityDir;
-          this.player.onGround = false;
-          this.orbBuffer = false;
-          soundEngine.playJump();
-          this.particles.spawnRingBurst(
-            this.player.x + pSize * 0.5,
-            this.player.y + (this.player.gravityDir === 1 ? 0.1 : pSize - 0.1),
-            '#ff9f1c'
-          );
-        }
-        this.player.vy += UFO_GRAVITY * gravScale * this.player.gravityDir * dt;
-        this.player.vy = Math.max(-UFO_MAX_FALL_VEL, Math.min(UFO_MAX_FALL_VEL, this.player.vy));
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'wave': {
-        // Strict 45-degree diagonal movement (steeper ~58° in Mini Wave!)
-        const dirSign = this.inputHeld ? 1 : -1;
-        const waveSlope = this.player.mini ? 1.55 : 1.0;
-        this.player.vy = speed * waveSlope * dirSign * this.player.gravityDir;
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'ball': {
-        if (pressedThisTick && this.player.onGround) {
-          this.player.gravityDir = this.player.gravityDir === 1 ? -1 : 1;
-          this.player.vy = 2.5 * this.player.gravityDir;
-          this.player.onGround = false;
-          this.orbBuffer = false;
-          soundEngine.playPortal();
-          this.particles.spawnRingBurst(
-            this.player.x + pSize * 0.5,
-            this.player.y + pSize * 0.5,
-            '#ff4fd8'
-          );
-        }
-        this.player.vy += BALL_GRAVITY * gravScale * this.player.gravityDir * dt;
-        this.player.vy = Math.max(-BALL_MAX_FALL_VEL, Math.min(BALL_MAX_FALL_VEL, this.player.vy));
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'robot': {
-        if (this.inputHeld && this.player.onGround) {
-          this.player.vy = ROBOT_JUMP_INITIAL_VEL * jumpScale * this.player.gravityDir;
-          this.player.onGround = false;
-          this.robotBoostTimer = ROBOT_MAX_BOOST_TIME;
-          this.orbBuffer = false;
-          soundEngine.playJump();
-        } else if (this.inputHeld && this.robotBoostTimer > 0) {
-          this.player.vy += ROBOT_BOOST_ACCEL * jumpScale * this.player.gravityDir * dt;
-          this.robotBoostTimer = Math.max(0, this.robotBoostTimer - dt);
-        } else {
-          this.robotBoostTimer = 0;
-        }
-        this.player.vy += ROBOT_GRAVITY * gravScale * this.player.gravityDir * dt;
-        this.player.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, this.player.vy));
-        this.player.y += this.player.vy * dt;
-        break;
-      }
-
-      case 'spider': {
-        if (pressedThisTick && this.player.onGround) {
-          const newDir: 1 | -1 = this.player.gravityDir === 1 ? -1 : 1;
-          const startY = this.player.y + pSize * 0.5;
-          const targetY = this.findSpiderTargetY(newDir);
-          this.player.gravityDir = newDir;
-          this.player.y = targetY;
-          this.player.vy = 0;
-          this.player.onGround = true;
-          this.orbBuffer = false;
-          this.spiderBeams.push({
-            x: this.player.x + pSize * 0.5,
-            y1: startY,
-            y2: targetY + pSize * 0.5,
-            alpha: 1,
-          });
-          soundEngine.playOrb();
-          this.particles.spawnRingBurst(
-            this.player.x + pSize * 0.5,
-            targetY + pSize * 0.5,
-            '#b94dff'
-          );
-        } else {
-          this.player.vy += SPIDER_GRAVITY * gravScale * this.player.gravityDir * dt;
-          this.player.vy = Math.max(
-            -SPIDER_MAX_FALL_VEL,
-            Math.min(SPIDER_MAX_FALL_VEL, this.player.vy)
-          );
-          this.player.y += this.player.vy * dt;
-        }
-        break;
-      }
-    }
-
-    // Reset onGround before resolving surfaces
-    this.player.onGround = false;
-
-    // Floor boundary (y = 0)
-    if (this.player.y <= 0) {
-      this.player.y = 0;
-      this.player.vy = Math.max(0, this.player.vy);
-      if (this.player.gravityDir === 1) {
-        this.player.onGround = true;
-      }
-    }
-
-    // Ceiling boundary (y = CEILING_TILES)
-    if (this.player.y + pSize >= CEILING_TILES) {
-      this.player.y = CEILING_TILES - pSize;
-      this.player.vy = Math.min(0, this.player.vy);
-      if (this.player.gravityDir === -1) {
-        this.player.onGround = true;
-      }
+    // Vertical physics for primary & optional dual player
+    this.stepPlayerVertical(this.player, false, dt, speed, pressedThisTick);
+    if (this.dualPlayer) {
+      this.stepPlayerVertical(this.dualPlayer, true, dt, speed, pressedThisTick);
     }
 
     // Obstacle interactions & collisions
-    this.resolveObstacles(prevY);
+    this.resolveObstacles(prevY, this.player, false);
     if (this.player.dead) return;
+    if (this.dualPlayer) {
+      this.resolveObstacles(dualPrevY, this.dualPlayer, true);
+      if (this.player.dead) return;
+    }
 
-    // Record Wave zig-zag trail
-    const curSize = getPlayerSize(this.player);
-    if (this.player.mode === 'wave') {
-      const lastPt = this.waveTrail[this.waveTrail.length - 1];
-      const cx = this.player.x + curSize * 0.5;
-      const cy = this.player.y + curSize * 0.5;
-      if (!lastPt || Math.hypot(cx - lastPt.x, cy - lastPt.y) > 0.14) {
-        this.waveTrail.push({ x: cx, y: cy });
-      }
-      // Trim old points off-screen
-      const cutoffX = this.player.x - 10;
-      while (this.waveTrail.length > 0 && this.waveTrail[0].x < cutoffX) {
-        this.waveTrail.shift();
-      }
-    } else if (this.waveTrail.length > 0) {
-      const cutoffX = this.player.x - 10;
-      while (this.waveTrail.length > 0 && this.waveTrail[0].x < cutoffX) {
-        this.waveTrail.shift();
-      }
+    // Record Wave zig-zag trails
+    this.updateWaveTrail(this.player, this.waveTrail);
+    if (this.dualPlayer) {
+      this.updateWaveTrail(this.dualPlayer, this.dualWaveTrail);
+    } else if (this.dualWaveTrail.length > 0) {
+      this.dualWaveTrail = [];
     }
 
     // Rotation update per mode
-    this.updatePlayerRotation(dt, speed);
+    this.updatePlayerRotation(dt, speed, this.player);
+    if (this.dualPlayer) {
+      this.updatePlayerRotation(dt, speed, this.dualPlayer);
+    }
 
     // Trail particles
     this.trailTimer += dt;
@@ -630,37 +489,216 @@ export class GameEngine {
     }
   }
 
-  private updatePlayerRotation(dt: number, speed: number): void {
-    switch (this.player.mode) {
+  private stepPlayerVertical(
+    p: PlayerState,
+    isDual: boolean,
+    dt: number,
+    speed: number,
+    pressedThisTick: boolean
+  ): void {
+    const pSize = getPlayerSize(p);
+    const jumpScale = p.mini ? 0.88 : 1.0;
+    const gravScale = p.mini ? 1.15 : 1.0;
+
+    switch (p.mode) {
       case 'cube': {
-        if (this.player.onGround) {
-          const snapTarget = Math.round(this.player.rotation / (Math.PI / 2)) * (Math.PI / 2);
-          const diff = snapTarget - this.player.rotation;
-          this.player.rotation += diff * Math.min(1, dt * 28);
-          if (Math.abs(diff) < 0.02) this.player.rotation = snapTarget;
+        if (this.inputHeld && p.onGround) {
+          p.vy = CUBE_JUMP_VEL * jumpScale * p.gravityDir;
+          p.onGround = false;
+          if (!isDual) {
+            this.orbBuffer = false;
+            soundEngine.playJump();
+          }
+        }
+        p.vy += CUBE_GRAVITY * gravScale * p.gravityDir * dt;
+        p.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, p.vy));
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'ship': {
+        const shipScale = p.mini ? 1.18 : 1.0;
+        const grav = SHIP_GRAVITY * shipScale * p.gravityDir;
+        const thrust = this.inputHeld ? SHIP_THRUST * shipScale * p.gravityDir : 0;
+        p.vy += (grav + thrust) * dt;
+        p.vy = Math.max(-SHIP_MAX_VEL, Math.min(SHIP_MAX_VEL, p.vy));
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'ufo': {
+        if (pressedThisTick) {
+          p.vy = UFO_JUMP_VEL * jumpScale * p.gravityDir;
+          p.onGround = false;
+          if (!isDual) {
+            this.orbBuffer = false;
+            soundEngine.playJump();
+          }
+          this.particles.spawnRingBurst(
+            p.x + pSize * 0.5,
+            p.y + (p.gravityDir === 1 ? 0.1 : pSize - 0.1),
+            '#ff9f1c'
+          );
+        }
+        p.vy += UFO_GRAVITY * gravScale * p.gravityDir * dt;
+        p.vy = Math.max(-UFO_MAX_FALL_VEL, Math.min(UFO_MAX_FALL_VEL, p.vy));
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'wave': {
+        const dirSign = this.inputHeld ? 1 : -1;
+        const waveSlope = p.mini ? 1.55 : 1.0;
+        p.vy = speed * waveSlope * dirSign * p.gravityDir;
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'ball': {
+        if (pressedThisTick && p.onGround) {
+          p.gravityDir = p.gravityDir === 1 ? -1 : 1;
+          p.vy = 2.5 * p.gravityDir;
+          p.onGround = false;
+          if (!isDual) {
+            this.orbBuffer = false;
+            soundEngine.playPortal();
+          }
+          this.particles.spawnRingBurst(p.x + pSize * 0.5, p.y + pSize * 0.5, '#ff4fd8');
+        }
+        p.vy += BALL_GRAVITY * gravScale * p.gravityDir * dt;
+        p.vy = Math.max(-BALL_MAX_FALL_VEL, Math.min(BALL_MAX_FALL_VEL, p.vy));
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'robot': {
+        const boostTimer = isDual ? this.dualRobotBoostTimer : this.robotBoostTimer;
+        if (this.inputHeld && p.onGround) {
+          p.vy = ROBOT_JUMP_INITIAL_VEL * jumpScale * p.gravityDir;
+          p.onGround = false;
+          if (isDual) this.dualRobotBoostTimer = ROBOT_MAX_BOOST_TIME;
+          else {
+            this.robotBoostTimer = ROBOT_MAX_BOOST_TIME;
+            this.orbBuffer = false;
+            soundEngine.playJump();
+          }
+        } else if (this.inputHeld && boostTimer > 0) {
+          p.vy += ROBOT_BOOST_ACCEL * jumpScale * p.gravityDir * dt;
+          if (isDual) this.dualRobotBoostTimer = Math.max(0, boostTimer - dt);
+          else this.robotBoostTimer = Math.max(0, boostTimer - dt);
         } else {
-          this.player.rotation += CUBE_ROTATION_SPEED * this.player.gravityDir * dt;
+          if (isDual) this.dualRobotBoostTimer = 0;
+          else this.robotBoostTimer = 0;
+        }
+        p.vy += ROBOT_GRAVITY * gravScale * p.gravityDir * dt;
+        p.vy = Math.max(-CUBE_MAX_FALL_VEL, Math.min(CUBE_MAX_FALL_VEL, p.vy));
+        p.y += p.vy * dt;
+        break;
+      }
+
+      case 'spider': {
+        if (pressedThisTick && p.onGround) {
+          const newDir: 1 | -1 = p.gravityDir === 1 ? -1 : 1;
+          const startY = p.y + pSize * 0.5;
+          const targetY = this.findSpiderTargetY(newDir, p);
+          p.gravityDir = newDir;
+          p.y = targetY;
+          p.vy = 0;
+          p.onGround = true;
+          if (!isDual) {
+            this.orbBuffer = false;
+            soundEngine.playOrb();
+          }
+          this.spiderBeams.push({
+            x: p.x + pSize * 0.5,
+            y1: startY,
+            y2: targetY + pSize * 0.5,
+            alpha: 1,
+          });
+          this.particles.spawnRingBurst(p.x + pSize * 0.5, targetY + pSize * 0.5, '#b94dff');
+        } else {
+          p.vy += SPIDER_GRAVITY * gravScale * p.gravityDir * dt;
+          p.vy = Math.max(-SPIDER_MAX_FALL_VEL, Math.min(SPIDER_MAX_FALL_VEL, p.vy));
+          p.y += p.vy * dt;
+        }
+        break;
+      }
+    }
+
+    // Reset onGround before resolving surfaces
+    p.onGround = false;
+
+    // Floor boundary (y = 0)
+    if (p.y <= 0) {
+      p.y = 0;
+      p.vy = Math.max(0, p.vy);
+      if (p.gravityDir === 1) {
+        p.onGround = true;
+      }
+    }
+
+    // Ceiling boundary (y = CEILING_TILES)
+    if (p.y + pSize >= CEILING_TILES) {
+      p.y = CEILING_TILES - pSize;
+      p.vy = Math.min(0, p.vy);
+      if (p.gravityDir === -1) {
+        p.onGround = true;
+      }
+    }
+  }
+
+  private updateWaveTrail(p: PlayerState, trail: { x: number; y: number }[]): void {
+    const curSize = getPlayerSize(p);
+    if (p.mode === 'wave') {
+      const lastPt = trail[trail.length - 1];
+      const cx = p.x + curSize * 0.5;
+      const cy = p.y + curSize * 0.5;
+      if (!lastPt || Math.hypot(cx - lastPt.x, cy - lastPt.y) > 0.14) {
+        trail.push({ x: cx, y: cy });
+      }
+      const cutoffX = p.x - 10;
+      while (trail.length > 0 && trail[0].x < cutoffX) {
+        trail.shift();
+      }
+    } else if (trail.length > 0) {
+      const cutoffX = p.x - 10;
+      while (trail.length > 0 && trail[0].x < cutoffX) {
+        trail.shift();
+      }
+    }
+  }
+
+  private updatePlayerRotation(dt: number, speed: number, p: PlayerState = this.player): void {
+    switch (p.mode) {
+      case 'cube': {
+        if (p.onGround) {
+          const snapTarget = Math.round(p.rotation / (Math.PI / 2)) * (Math.PI / 2);
+          const diff = snapTarget - p.rotation;
+          p.rotation += diff * Math.min(1, dt * 28);
+          if (Math.abs(diff) < 0.02) p.rotation = snapTarget;
+        } else {
+          p.rotation += CUBE_ROTATION_SPEED * p.gravityDir * dt;
         }
         break;
       }
       case 'ball': {
-        this.player.rotation += BALL_ROTATION_SPEED * this.player.gravityDir * dt;
+        p.rotation += BALL_ROTATION_SPEED * p.gravityDir * dt;
         break;
       }
       case 'ship':
       case 'ufo': {
-        const targetAngle = Math.max(-0.55, Math.min(0.55, -this.player.vy / 18));
-        this.player.rotation += (targetAngle - this.player.rotation) * Math.min(1, dt * 14);
+        const targetAngle = Math.max(-0.55, Math.min(0.55, -p.vy / 18));
+        p.rotation += (targetAngle - p.rotation) * Math.min(1, dt * 14);
         break;
       }
       case 'wave': {
-        const targetAngle = Math.atan2(-this.player.vy, speed);
-        this.player.rotation += (targetAngle - this.player.rotation) * Math.min(1, dt * 24);
+        const targetAngle = Math.atan2(-p.vy, speed);
+        p.rotation += (targetAngle - p.rotation) * Math.min(1, dt * 24);
         break;
       }
       case 'robot':
       case 'spider': {
-        this.player.rotation += (0 - this.player.rotation) * Math.min(1, dt * 18);
+        p.rotation += (0 - p.rotation) * Math.min(1, dt * 18);
         break;
       }
     }
@@ -845,14 +883,19 @@ export class GameEngine {
     this.emitHUD();
   }
 
-  private resolveObstacles(prevY: number): void {
-    const pSize = getPlayerSize(this.player);
-    const pSolid = getPlayerSolidRect(this.player);
-    const pHazard = getPlayerHazardRect(this.player);
+  private resolveObstacles(
+    prevY: number,
+    p: PlayerState = this.player,
+    isDual = false
+  ): void {
+    const pSize = getPlayerSize(p);
+    const pSolid = getPlayerSolidRect(p);
+    const pHazard = getPlayerHazardRect(p);
+    const padOrbTriggered = isDual ? this.dualTriggeredIndices : this.triggeredIndices;
     const canSlideBothSides =
-      this.player.mode === 'ship' ||
-      this.player.mode === 'ufo' ||
-      this.player.mode === 'wave';
+      p.mode === 'ship' ||
+      p.mode === 'ufo' ||
+      p.mode === 'wave';
 
     for (let i = 0; i < this.level.obstacles.length; i++) {
       const rawObs = this.level.obstacles[i];
@@ -861,7 +904,7 @@ export class GameEngine {
       const effX = rawObs.x + (off ? off.x : 0);
       const effY = rawObs.y + (off ? off.y : 0);
       const ow = rawObs.w ?? 1;
-      if (effX > this.player.x + 2.5 || effX + ow < this.player.x - 1.5) {
+      if (effX > p.x + 2.5 || effX + ow < p.x - 1.5) {
         continue;
       }
 
@@ -878,36 +921,36 @@ export class GameEngine {
           const obsTop = oRect.y + oRect.h;
           const obsBottom = oRect.y;
 
-          const landedOnTop = prevY >= obsTop - 0.34 && this.player.vy <= 1.2;
+          const landedOnTop = prevY >= obsTop - 0.34 && p.vy <= 1.2;
           const landedOnBottom =
-            prevY + pSize <= obsBottom + 0.34 && this.player.vy >= -1.2;
+            prevY + pSize <= obsBottom + 0.34 && p.vy >= -1.2;
 
           if (canSlideBothSides) {
             if (landedOnTop) {
-              this.player.y = obsTop;
-              this.player.vy = Math.max(0, this.player.vy);
-              this.player.onGround = this.player.gravityDir === 1;
-              pSolid.y = this.player.y;
+              p.y = obsTop;
+              p.vy = Math.max(0, p.vy);
+              p.onGround = p.gravityDir === 1;
+              pSolid.y = p.y;
             } else if (landedOnBottom) {
-              this.player.y = obsBottom - pSize;
-              this.player.vy = Math.min(0, this.player.vy);
-              this.player.onGround = this.player.gravityDir === -1;
-              pSolid.y = this.player.y;
+              p.y = obsBottom - pSize;
+              p.vy = Math.min(0, p.vy);
+              p.onGround = p.gravityDir === -1;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
             }
           } else {
-            if (this.player.gravityDir === 1 && landedOnTop) {
-              this.player.y = obsTop;
-              this.player.vy = 0;
-              this.player.onGround = true;
-              pSolid.y = this.player.y;
-            } else if (this.player.gravityDir === -1 && landedOnBottom) {
-              this.player.y = obsBottom - pSize;
-              this.player.vy = 0;
-              this.player.onGround = true;
-              pSolid.y = this.player.y;
+            if (p.gravityDir === 1 && landedOnTop) {
+              p.y = obsTop;
+              p.vy = 0;
+              p.onGround = true;
+              pSolid.y = p.y;
+            } else if (p.gravityDir === -1 && landedOnBottom) {
+              p.y = obsBottom - pSize;
+              p.vy = 0;
+              p.onGround = true;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
@@ -920,16 +963,16 @@ export class GameEngine {
           if (!rectsOverlap(pSolid, oRect)) break;
           const sampleX = Math.max(
             oRect.x,
-            Math.min(oRect.x + oRect.w, this.player.x + pSize * 0.78)
+            Math.min(oRect.x + oRect.w, p.x + pSize * 0.78)
           );
           const t = (sampleX - oRect.x) / oRect.w;
           const surfY = oRect.y + t * oRect.h;
-          if (this.player.y < surfY) {
+          if (p.y < surfY) {
             if (prevY >= surfY - 0.75 || canSlideBothSides) {
-              this.player.y = surfY;
-              this.player.vy = Math.max(0, this.player.vy);
-              if (this.player.gravityDir === 1) this.player.onGround = true;
-              pSolid.y = this.player.y;
+              p.y = surfY;
+              p.vy = Math.max(0, p.vy);
+              if (p.gravityDir === 1) p.onGround = true;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
@@ -942,16 +985,16 @@ export class GameEngine {
           if (!rectsOverlap(pSolid, oRect)) break;
           const sampleX = Math.max(
             oRect.x,
-            Math.min(oRect.x + oRect.w, this.player.x + pSize * 0.22)
+            Math.min(oRect.x + oRect.w, p.x + pSize * 0.22)
           );
           const t = (sampleX - oRect.x) / oRect.w;
           const surfY = oRect.y + (1 - t) * oRect.h;
-          if (this.player.y < surfY) {
+          if (p.y < surfY) {
             if (prevY >= surfY - 0.75 || canSlideBothSides) {
-              this.player.y = surfY;
-              this.player.vy = Math.max(0, this.player.vy);
-              if (this.player.gravityDir === 1) this.player.onGround = true;
-              pSolid.y = this.player.y;
+              p.y = surfY;
+              p.vy = Math.max(0, p.vy);
+              if (p.gravityDir === 1) p.onGround = true;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
@@ -964,16 +1007,16 @@ export class GameEngine {
           if (!rectsOverlap(pSolid, oRect)) break;
           const sampleX = Math.max(
             oRect.x,
-            Math.min(oRect.x + oRect.w, this.player.x + pSize * 0.78)
+            Math.min(oRect.x + oRect.w, p.x + pSize * 0.78)
           );
           const t = (sampleX - oRect.x) / oRect.w;
           const ceilY = oRect.y + (1 - t) * oRect.h;
-          if (this.player.y + pSize > ceilY) {
+          if (p.y + pSize > ceilY) {
             if (prevY + pSize <= ceilY + 0.75 || canSlideBothSides) {
-              this.player.y = ceilY - pSize;
-              this.player.vy = Math.min(0, this.player.vy);
-              if (this.player.gravityDir === -1) this.player.onGround = true;
-              pSolid.y = this.player.y;
+              p.y = ceilY - pSize;
+              p.vy = Math.min(0, p.vy);
+              if (p.gravityDir === -1) p.onGround = true;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
@@ -986,16 +1029,16 @@ export class GameEngine {
           if (!rectsOverlap(pSolid, oRect)) break;
           const sampleX = Math.max(
             oRect.x,
-            Math.min(oRect.x + oRect.w, this.player.x + pSize * 0.22)
+            Math.min(oRect.x + oRect.w, p.x + pSize * 0.22)
           );
           const t = (sampleX - oRect.x) / oRect.w;
           const ceilY = oRect.y + t * oRect.h;
-          if (this.player.y + pSize > ceilY) {
+          if (p.y + pSize > ceilY) {
             if (prevY + pSize <= ceilY + 0.75 || canSlideBothSides) {
-              this.player.y = ceilY - pSize;
-              this.player.vy = Math.min(0, this.player.vy);
-              if (this.player.gravityDir === -1) this.player.onGround = true;
-              pSolid.y = this.player.y;
+              p.y = ceilY - pSize;
+              p.vy = Math.min(0, p.vy);
+              if (p.gravityDir === -1) p.onGround = true;
+              pSolid.y = p.y;
             } else {
               this.killPlayer();
               return;
@@ -1022,13 +1065,13 @@ export class GameEngine {
 
         case 'pad_yellow':
         case 'pad_pink': {
-          if (this.triggeredIndices.has(i)) break;
+          if (padOrbTriggered.has(i)) break;
           const padRect = { x: oRect.x, y: oRect.y, w: oRect.w, h: 0.45 };
           if (rectsOverlap(pSolid, padRect)) {
-            this.triggeredIndices.add(i);
+            padOrbTriggered.add(i);
             const boost = obs.type === 'pad_yellow' ? PAD_YELLOW_VEL : PAD_PINK_VEL;
-            this.player.vy = boost * this.player.gravityDir;
-            this.player.onGround = false;
+            p.vy = boost * p.gravityDir;
+            p.onGround = false;
             soundEngine.playPad();
             this.particles.spawnRingBurst(
               oRect.x + oRect.w * 0.5,
@@ -1041,7 +1084,7 @@ export class GameEngine {
 
         case 'orb_yellow':
         case 'orb_pink': {
-          if (this.triggeredIndices.has(i)) break;
+          if (padOrbTriggered.has(i)) break;
           const orbRect = {
             x: oRect.x - 0.25,
             y: oRect.y - 0.25,
@@ -1049,17 +1092,65 @@ export class GameEngine {
             h: oRect.h + 0.5,
           };
           if (this.orbBuffer && rectsOverlap(pSolid, orbRect)) {
-            this.triggeredIndices.add(i);
-            this.orbBuffer = false;
+            padOrbTriggered.add(i);
+            if (!this.dualPlayer) this.orbBuffer = false;
             const boost = obs.type === 'orb_yellow' ? ORB_YELLOW_VEL : ORB_PINK_VEL;
-            this.player.vy = boost * this.player.gravityDir;
-            this.player.onGround = false;
+            p.vy = boost * p.gravityDir;
+            p.onGround = false;
             soundEngine.playOrb();
             this.particles.spawnRingBurst(
               oRect.x + oRect.w * 0.5,
               oRect.y + oRect.h * 0.5,
               obs.type === 'orb_yellow' ? '#ffe600' : '#ff4fd8'
             );
+          }
+          break;
+        }
+
+        case 'portal_dual':
+        case 'portal_single': {
+          if (this.triggeredIndices.has(i)) break;
+          if (rectsOverlap(pSolid, oRect)) {
+            this.triggeredIndices.add(i);
+            soundEngine.playPortal();
+            if (obs.type === 'portal_dual') {
+              if (!this.dualPlayer) {
+                const dualGrav: 1 | -1 = this.player.gravityDir === 1 ? -1 : 1;
+                this.dualPlayer = {
+                  ...this.player,
+                  gravityDir: dualGrav,
+                  vy: 4 * dualGrav,
+                  onGround: false,
+                };
+                this.dualWaveTrail =
+                  this.dualPlayer.mode === 'wave'
+                    ? [{ x: this.dualPlayer.x + pSize * 0.5, y: this.dualPlayer.y + pSize * 0.5 }]
+                    : [];
+                this.dualTriggeredIndices.clear();
+              }
+              this.particles.spawnRingBurst(
+                oRect.x + oRect.w * 0.5,
+                oRect.y + oRect.h * 0.5,
+                '#ff8c00'
+              );
+            } else {
+              if (this.dualPlayer) {
+                const dSize = getPlayerSize(this.dualPlayer);
+                this.particles.spawnRingBurst(
+                  this.dualPlayer.x + dSize * 0.5,
+                  this.dualPlayer.y + dSize * 0.5,
+                  '#38bdf8'
+                );
+              }
+              this.dualPlayer = null;
+              this.dualWaveTrail = [];
+              this.particles.spawnRingBurst(
+                oRect.x + oRect.w * 0.5,
+                oRect.y + oRect.h * 0.5,
+                '#38bdf8'
+              );
+            }
+            this.emitHUD();
           }
           break;
         }
@@ -1072,6 +1163,7 @@ export class GameEngine {
             soundEngine.playPortal();
             if (obs.type === 'portal_mini') {
               this.player.mini = true;
+              if (this.dualPlayer) this.dualPlayer.mini = true;
               this.particles.spawnRingBurst(
                 oRect.x + oRect.w * 0.5,
                 oRect.y + oRect.h * 0.5,
@@ -1079,8 +1171,11 @@ export class GameEngine {
               );
             } else {
               this.player.mini = false;
-              // Clamp safely inside ceiling when growing back to full size
               this.player.y = Math.min(this.player.y, CEILING_TILES - PLAYER_SIZE);
+              if (this.dualPlayer) {
+                this.dualPlayer.mini = false;
+                this.dualPlayer.y = Math.min(this.dualPlayer.y, CEILING_TILES - PLAYER_SIZE);
+              }
               this.particles.spawnRingBurst(
                 oRect.x + oRect.w * 0.5,
                 oRect.y + oRect.h * 0.5,
@@ -1104,6 +1199,10 @@ export class GameEngine {
             const cfg = SPEED_PORTAL_MAP[obs.type];
             this.player.speedMult = cfg.mult;
             this.player.speedLabel = cfg.label;
+            if (this.dualPlayer) {
+              this.dualPlayer.speedMult = cfg.mult;
+              this.dualPlayer.speedLabel = cfg.label;
+            }
             soundEngine.playPad();
             this.particles.spawnRingBurst(
               oRect.x + oRect.w * 0.5,
@@ -1124,52 +1223,54 @@ export class GameEngine {
         case 'portal_spider':
         case 'portal_gravity_invert':
         case 'portal_gravity_normal': {
-          if (this.triggeredIndices.has(i)) break;
+          if (padOrbTriggered.has(i)) break;
           if (rectsOverlap(pSolid, oRect)) {
-            this.triggeredIndices.add(i);
+            padOrbTriggered.add(i);
             soundEngine.playPortal();
             let ringColor = '#00f0ff';
             switch (obs.type) {
               case 'portal_ship':
-                this.player.mode = 'ship';
-                this.player.vy *= 0.4;
+                p.mode = 'ship';
+                p.vy *= 0.4;
                 ringColor = '#ff38b8';
                 break;
               case 'portal_cube':
-                this.player.mode = 'cube';
+                p.mode = 'cube';
                 ringColor = '#10ff88';
                 break;
               case 'portal_ufo':
-                this.player.mode = 'ufo';
-                this.player.vy *= 0.4;
+                p.mode = 'ufo';
+                p.vy *= 0.4;
                 ringColor = '#ff9f1c';
                 break;
               case 'portal_wave':
-                this.player.mode = 'wave';
-                this.waveTrail = [{ x: this.player.x + 0.5, y: this.player.y + 0.5 }];
+                p.mode = 'wave';
+                if (isDual) this.dualWaveTrail = [{ x: p.x + 0.5, y: p.y + 0.5 }];
+                else this.waveTrail = [{ x: p.x + 0.5, y: p.y + 0.5 }];
                 ringColor = '#00f0ff';
                 break;
               case 'portal_ball':
-                this.player.mode = 'ball';
+                p.mode = 'ball';
                 ringColor = '#ff4fd8';
                 break;
               case 'portal_robot':
-                this.player.mode = 'robot';
-                this.robotBoostTimer = 0;
+                p.mode = 'robot';
+                if (isDual) this.dualRobotBoostTimer = 0;
+                else this.robotBoostTimer = 0;
                 ringColor = '#e2e8f0';
                 break;
               case 'portal_spider':
-                this.player.mode = 'spider';
+                p.mode = 'spider';
                 ringColor = '#b94dff';
                 break;
               case 'portal_gravity_invert':
-                this.player.gravityDir = -1;
-                this.player.vy = Math.max(this.player.vy, 6);
+                p.gravityDir = -1;
+                p.vy = Math.max(p.vy, 6);
                 ringColor = '#ffe600';
                 break;
               case 'portal_gravity_normal':
-                this.player.gravityDir = 1;
-                this.player.vy = Math.min(this.player.vy, -6);
+                p.gravityDir = 1;
+                p.vy = Math.min(p.vy, -6);
                 ringColor = '#00d4ff';
                 break;
             }
@@ -1188,6 +1289,15 @@ export class GameEngine {
 
   private killPlayer(): void {
     this.player.dead = true;
+    if (this.dualPlayer) {
+      this.dualPlayer.dead = true;
+      this.particles.spawnExplosion(
+        this.dualPlayer.x,
+        this.dualPlayer.y,
+        this.custom.secondaryColor,
+        this.custom.primaryColor
+      );
+    }
     this.respawnTimer = RESPAWN_DELAY;
     this.shakeTimer = 0.28;
     soundEngine.playCrash();
@@ -1213,6 +1323,7 @@ export class GameEngine {
       ctx: this.ctx,
       level: this.level,
       player: this.player,
+      dualPlayer: this.dualPlayer,
       custom: this.custom,
       particles: this.particles.particles,
       checkpoints: this.checkpoints,
@@ -1222,6 +1333,7 @@ export class GameEngine {
       time: this.elapsedTime,
       triggeredOrbs: this.triggeredIndices,
       waveTrail: this.waveTrail,
+      dualWaveTrail: this.dualWaveTrail,
       spiderBeams: this.spiderBeams,
       objectOffsets: this.objectOffsets,
     });
@@ -1237,6 +1349,7 @@ export class GameEngine {
       mode: this.player.mode,
       gravityDir: this.player.gravityDir,
       mini: this.player.mini,
+      dual: Boolean(this.dualPlayer),
       speedLabel: this.player.speedLabel,
       practiceMode: this.practiceMode,
       checkpointCount: this.checkpoints.length,
