@@ -75,6 +75,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { tool: 'portal_gravity_normal', label: 'Norm. Yerçekimi', badgeColor: '#00d4ff', short: 'GR▼' },
   { tool: 'portal_mini', label: 'Mini Mod Portalı', badgeColor: '#ff4fd8', short: 'MIN' },
   { tool: 'portal_normal_size', label: 'Normal Boyut', badgeColor: '#10ff88', short: 'NRM' },
+  { tool: 'portal_dual', label: 'Dual Portalı (2x)', badgeColor: '#ff8c00', short: 'DUAL' },
+  { tool: 'portal_single', label: 'Tekli Portal (1P)', badgeColor: '#38bdf8', short: '1P' },
   { tool: 'portal_speed_05', label: '0.5x Yavaş Hız', badgeColor: '#ff9f1c', short: '0.5x' },
   { tool: 'portal_speed_1', label: '1x Normal Hız', badgeColor: '#38bdf8', short: '1x' },
   { tool: 'portal_speed_2', label: '2x Hız Portalı', badgeColor: '#10ff88', short: '2x' },
@@ -123,6 +125,10 @@ function flipObstacleType(type: ObstacleType): ObstacleType {
       return 'portal_normal_size';
     case 'portal_normal_size':
       return 'portal_mini';
+    case 'portal_dual':
+      return 'portal_single';
+    case 'portal_single':
+      return 'portal_dual';
     case 'portal_speed_05':
       return 'portal_speed_1';
     case 'portal_speed_1':

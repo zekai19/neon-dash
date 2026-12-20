@@ -26,6 +26,7 @@ const MODE_BADGES = [
   { name: 'SLOPES', color: 'border-sky-400/40 bg-sky-400/10 text-sky-300' },
   { name: '⚡ 5X HIZ', color: 'border-yellow-400/50 bg-yellow-400/15 text-yellow-200' },
   { name: 'MİNİ MOD', color: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
+  { name: 'DUAL MODE', color: 'border-orange-400/60 bg-orange-500/20 text-orange-200' },
   { name: 'MOVE TRIGGER', color: 'border-orange-400/50 bg-orange-500/15 text-orange-200' },
   { name: 'RANDOM EVENT', color: 'border-purple-400/60 bg-purple-500/20 text-purple-200' },
   { name: 'EXTREME', color: 'border-red-500/70 bg-red-600/25 text-red-200' },

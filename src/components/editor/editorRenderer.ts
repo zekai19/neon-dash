@@ -54,7 +54,9 @@ export function getDefaultSizeForType(type: ObstacleType): { w: number; h: numbe
     type === 'portal_gravity_invert' ||
     type === 'portal_gravity_normal' ||
     type === 'portal_mini' ||
-    type === 'portal_normal_size'
+    type === 'portal_normal_size' ||
+    type === 'portal_dual' ||
+    type === 'portal_single'
   ) {
     return { w: 1.4, h: 3.2 };
   }
@@ -486,6 +488,28 @@ function drawEditorObject(
                     ? 'SHK'
                     : 'ANY';
       ctx.fillText(`${evLabel} ${obs.randomChance ?? 100}%`, cx, yTop - 4);
+      break;
+    }
+    case 'portal_dual':
+    case 'portal_single': {
+      const isDual = obs.type === 'portal_dual';
+      const col = isDual ? '#ff8c00' : '#38bdf8';
+      const cx = x + w / 2;
+      const cy = yTop + h / 2;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w * 0.42, h * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w * (isDual ? 0.28 : 0.2), h * (isDual ? 0.34 : 0.24), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isDual ? '2X DUAL' : '1P TEK', cx, yTop - 5);
       break;
     }
     case 'portal_mini':

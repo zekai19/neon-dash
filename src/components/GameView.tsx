@@ -189,6 +189,11 @@ export function GameView({
                 MİNİ
               </span>
             )}
+            {hud.dual && (
+              <span className="rounded-lg border border-orange-400/70 bg-orange-500/25 px-2.5 py-1 font-display text-xs font-bold text-orange-200 backdrop-blur">
+                DUAL
+              </span>
+            )}
             <span
               className={`rounded-lg border px-2.5 py-1 font-display text-xs font-bold backdrop-blur ${
                 hud.gravityDir === -1

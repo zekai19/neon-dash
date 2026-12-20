@@ -84,6 +84,8 @@ const VALID_OBSTACLE_TYPES = new Set<ObstacleType>([
   'portal_gravity_normal',
   'portal_mini',
   'portal_normal_size',
+  'portal_dual',
+  'portal_single',
   'portal_speed_05',
   'portal_speed_1',
   'portal_speed_2',

@@ -79,9 +79,12 @@ export class GameEngine {
 
   private particles = new ParticleSystem();
   private player: PlayerState;
+  private dualPlayer: PlayerState | null = null;
   private checkpoints: Checkpoint[] = [];
   private triggeredIndices = new Set<number>();
+  private dualTriggeredIndices = new Set<number>();
   private waveTrail: { x: number; y: number }[] = [];
+  private dualWaveTrail: { x: number; y: number }[] = [];
   private spiderBeams: SpiderBeam[] = [];
   private objectOffsets: { x: number; y: number }[] = [];
   private activeMoves: ActiveMove[] = [];
@@ -96,6 +99,7 @@ export class GameEngine {
   private justPressed = false;
   private orbBuffer = false;
   private robotBoostTimer = 0;
+  private dualRobotBoostTimer = 0;
 
   private rafId: number | null = null;
   private lastTimestamp = 0;
@@ -243,6 +247,11 @@ export class GameEngine {
       mini: this.player.mini,
       speedMult: this.player.speedMult,
       speedLabel: this.player.speedLabel,
+      dual: Boolean(this.dualPlayer),
+      dualY: this.dualPlayer?.y,
+      dualVy: this.dualPlayer?.vy,
+      dualGravityDir: this.dualPlayer?.gravityDir,
+      dualRotation: this.dualPlayer?.rotation,
     });
     soundEngine.playCheckpoint();
     const half = getPlayerSize(this.player) * 0.5;
@@ -258,11 +267,14 @@ export class GameEngine {
 
   private respawnAtStartOrCheckpoint(forceStart = false): void {
     this.triggeredIndices.clear();
+    this.dualTriggeredIndices.clear();
     this.particles.clear();
     this.waveTrail = [];
+    this.dualWaveTrail = [];
     this.spiderBeams = [];
     this.resetObjectOffsets();
     this.robotBoostTimer = 0;
+    this.dualRobotBoostTimer = 0;
     this.justPressed = false;
     this.respawnTimer = 0;
 
@@ -282,8 +294,19 @@ export class GameEngine {
         dead: false,
         won: false,
       };
+      this.dualPlayer = cp.dual
+        ? {
+            ...this.player,
+            y: cp.dualY ?? cp.y,
+            vy: cp.dualVy ?? 0,
+            gravityDir: cp.dualGravityDir ?? (cp.gravityDir === 1 ? -1 : 1),
+            rotation: cp.dualRotation ?? 0,
+            onGround: false,
+          }
+        : null;
     } else {
       this.player = this.createInitialPlayer();
+      this.dualPlayer = null;
     }
   }
 
@@ -304,10 +327,10 @@ export class GameEngine {
     this.rafId = requestAnimationFrame(this.loop);
   };
 
-  private findSpiderTargetY(dir: 1 | -1): number {
-    const pSize = getPlayerSize(this.player);
-    const pLeft = this.player.x + 0.08;
-    const pRight = this.player.x + pSize - 0.08;
+  private findSpiderTargetY(dir: 1 | -1, p: PlayerState = this.player): number {
+    const pSize = getPlayerSize(p);
+    const pLeft = p.x + 0.08;
+    const pRight = p.x + pSize - 0.08;
 
     if (dir === -1) {
       let bestY = CEILING_TILES - pSize;
@@ -315,7 +338,7 @@ export class GameEngine {
         if (obs.type !== 'block' && obs.type !== 'platform') continue;
         const ow = obs.w ?? 1;
         if (obs.x + ow <= pLeft || obs.x >= pRight) continue;
-        if (obs.y >= this.player.y + pSize - 0.1) {
+        if (obs.y >= p.y + pSize - 0.1) {
           bestY = Math.min(bestY, obs.y - pSize);
         }
       }
@@ -328,7 +351,7 @@ export class GameEngine {
         const oh = obs.h ?? 1;
         if (obs.x + ow <= pLeft || obs.x >= pRight) continue;
         const top = obs.y + oh;
-        if (top <= this.player.y + 0.1) {
+        if (top <= p.y + 0.1) {
           bestY = Math.max(bestY, top);
         }
       }

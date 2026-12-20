@@ -32,6 +32,8 @@ export type ObstacleType =
   | 'portal_gravity_normal'
   | 'portal_mini'
   | 'portal_normal_size'
+  | 'portal_dual'
+  | 'portal_single'
   | 'portal_speed_05'
   | 'portal_speed_1'
   | 'portal_speed_2'
@@ -133,6 +135,11 @@ export interface Checkpoint {
   mini: boolean;
   speedMult: number;
   speedLabel: string;
+  dual?: boolean;
+  dualY?: number;
+  dualVy?: number;
+  dualGravityDir?: GravityDir;
+  dualRotation?: number;
 }
 
 export interface PlayerState {
@@ -171,6 +178,7 @@ export interface GameHUDState {
   mode: GameMode;
   gravityDir: GravityDir;
   mini: boolean;
+  dual?: boolean;
   speedLabel: string;
   practiceMode: boolean;
   checkpointCount: number;

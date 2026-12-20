@@ -181,6 +181,7 @@ export interface RenderParams {
   ctx: CanvasRenderingContext2D;
   level: LevelData;
   player: PlayerState;
+  dualPlayer?: PlayerState | null;
   custom: PlayerCustomization;
   particles: Particle[];
   checkpoints: Checkpoint[];
@@ -190,6 +191,7 @@ export interface RenderParams {
   time: number;
   triggeredOrbs: Set<number>;
   waveTrail?: { x: number; y: number }[];
+  dualWaveTrail?: { x: number; y: number }[];
   spiderBeams?: SpiderBeam[];
   objectOffsets?: { x: number; y: number }[];
 }
@@ -199,6 +201,7 @@ export function renderGame(params: RenderParams): void {
     ctx,
     level,
     player,
+    dualPlayer = null,
     custom,
     particles,
     checkpoints,
@@ -208,6 +211,7 @@ export function renderGame(params: RenderParams): void {
     time,
     triggeredOrbs,
     waveTrail = [],
+    dualWaveTrail = [],
     spiderBeams = [],
     objectOffsets = [],
   } = params;
@@ -410,17 +414,18 @@ export function renderGame(params: RenderParams): void {
     ctx.restore();
   }
 
-  // 9.5. Wave Neon Laser Trail & Spider Teleport Beams
-  if (waveTrail.length >= 2) {
+  // 9.5. Wave Neon Laser Trails (Primary & Dual) & Spider Teleport Beams
+  const drawWaveLaser = (pts: { x: number; y: number }[], color: string) => {
+    if (pts.length < 2) return;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = custom.primaryColor;
+    ctx.shadowColor = color;
     ctx.shadowBlur = 16;
-    ctx.strokeStyle = custom.primaryColor;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 7;
     ctx.beginPath();
-    waveTrail.forEach((pt, idx) => {
+    pts.forEach((pt, idx) => {
       const sx = worldToScreenX(pt.x);
       const sy = worldToScreenY(pt.y);
       if (idx === 0) ctx.moveTo(sx, sy);
@@ -432,7 +437,9 @@ export function renderGame(params: RenderParams): void {
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
-  }
+  };
+  drawWaveLaser(waveTrail, custom.primaryColor);
+  drawWaveLaser(dualWaveTrail, custom.secondaryColor);
 
   for (const beam of spiderBeams) {
     const bx = worldToScreenX(beam.x);
@@ -454,53 +461,64 @@ export function renderGame(params: RenderParams): void {
     ctx.restore();
   }
 
-  // 10. Player (All 7 Modes + Mini Scale)
-  if (!player.dead) {
-    const pSize = player.mini ? MINI_PLAYER_SIZE : PLAYER_SIZE;
-    const visualScale = player.mini ? MINI_PLAYER_SIZE / PLAYER_SIZE : 1;
-    const px = worldToScreenX(player.x + pSize / 2);
-    const py = worldToScreenY(player.y + pSize / 2);
+  // 10. Player & Optional Dual Player (All 7 Modes + Mini Scale)
+  const drawPlayerEntity = (entity: PlayerState, entityCustom: PlayerCustomization) => {
+    const pSize = entity.mini ? MINI_PLAYER_SIZE : PLAYER_SIZE;
+    const visualScale = entity.mini ? MINI_PLAYER_SIZE / PLAYER_SIZE : 1;
+    const px = worldToScreenX(entity.x + pSize / 2);
+    const py = worldToScreenY(entity.y + pSize / 2);
     ctx.save();
     ctx.translate(px, py);
     if (visualScale !== 1) {
       ctx.scale(visualScale, visualScale);
     }
-    ctx.shadowColor = custom.primaryColor;
+    ctx.shadowColor = entityCustom.primaryColor;
     ctx.shadowBlur = 14 + beatPulse * 8;
 
-    switch (player.mode) {
+    switch (entity.mode) {
       case 'cube':
-        ctx.rotate(player.rotation);
-        drawCubeIcon(ctx, TILE_SIZE * PLAYER_SIZE - 2, custom);
+        ctx.rotate(entity.rotation);
+        drawCubeIcon(ctx, TILE_SIZE * PLAYER_SIZE - 2, entityCustom);
         break;
       case 'ship':
-        ctx.rotate(player.rotation);
-        if (player.gravityDir === -1) ctx.scale(1, -1);
-        drawShip(ctx, custom);
+        ctx.rotate(entity.rotation);
+        if (entity.gravityDir === -1) ctx.scale(1, -1);
+        drawShip(ctx, entityCustom);
         break;
       case 'ufo':
-        ctx.rotate(player.rotation * 0.5);
-        if (player.gravityDir === -1) ctx.scale(1, -1);
-        drawUFO(ctx, custom);
+        ctx.rotate(entity.rotation * 0.5);
+        if (entity.gravityDir === -1) ctx.scale(1, -1);
+        drawUFO(ctx, entityCustom);
         break;
       case 'wave':
-        ctx.rotate(player.rotation);
-        drawWave(ctx, custom);
+        ctx.rotate(entity.rotation);
+        drawWave(ctx, entityCustom);
         break;
       case 'ball':
-        ctx.rotate(player.rotation);
-        drawBall(ctx, custom);
+        ctx.rotate(entity.rotation);
+        drawBall(ctx, entityCustom);
         break;
       case 'robot':
-        if (player.gravityDir === -1) ctx.scale(1, -1);
-        drawRobot(ctx, custom, time, player.onGround);
+        if (entity.gravityDir === -1) ctx.scale(1, -1);
+        drawRobot(ctx, entityCustom, time, entity.onGround);
         break;
       case 'spider':
-        if (player.gravityDir === -1) ctx.scale(1, -1);
-        drawSpider(ctx, custom, time, player.onGround);
+        if (entity.gravityDir === -1) ctx.scale(1, -1);
+        drawSpider(ctx, entityCustom, time, entity.onGround);
         break;
     }
     ctx.restore();
+  };
+
+  if (!player.dead) {
+    if (dualPlayer && !dualPlayer.dead) {
+      drawPlayerEntity(dualPlayer, {
+        ...custom,
+        primaryColor: custom.secondaryColor,
+        secondaryColor: custom.primaryColor,
+      });
+    }
+    drawPlayerEntity(player, custom);
   }
 
   ctx.restore();
@@ -1095,7 +1113,9 @@ function drawObstacle(
     case 'portal_robot':
     case 'portal_spider':
     case 'portal_gravity_invert':
-    case 'portal_gravity_normal': {
+    case 'portal_gravity_normal':
+    case 'portal_dual':
+    case 'portal_single': {
       const colors: Record<string, string> = {
         portal_ship: '#ff38b8',
         portal_cube: '#10ff88',
@@ -1106,6 +1126,8 @@ function drawObstacle(
         portal_spider: '#b94dff',
         portal_gravity_invert: '#ffe600',
         portal_gravity_normal: '#00d4ff',
+        portal_dual: '#ff8c00',
+        portal_single: '#38bdf8',
       };
       const labels: Record<string, string> = {
         portal_ship: 'SHIP',
@@ -1117,6 +1139,8 @@ function drawObstacle(
         portal_spider: 'SPIDER',
         portal_gravity_invert: '▲ GRAV',
         portal_gravity_normal: '▼ GRAV',
+        portal_dual: '2X DUAL',
+        portal_single: '1P TEK',
       };
       const col = colors[obs.type];
       const cx = x + w / 2;
