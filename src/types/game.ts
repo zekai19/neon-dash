@@ -116,6 +116,15 @@ export interface LevelData {
   isCustom?: boolean;
 }
 
+export interface CommunityLevel {
+  id: string;
+  author: string;
+  createdAt: string;
+  plays: number;
+  likes: number;
+  level: LevelData;
+}
+
 export type CubePattern = 'classic' | 'core' | 'cross' | 'cyber' | 'eye' | 'star';
 
 export interface PlayerCustomization {

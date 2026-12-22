@@ -1,0 +1,179 @@
+import { list, put } from '@vercel/blob';
+
+const PREFIX = 'community-levels/';
+
+interface StoredCommunityLevel {
+  id: string;
+  author: string;
+  createdAt: string;
+  plays: number;
+  likes: number;
+  level: {
+    id: string;
+    name: string;
+    subtitle: string;
+    difficulty: 'Kolay' | 'Orta' | 'Zor' | 'Extreme';
+    bpm: number;
+    length: number;
+    speedMultiplier?: number;
+    startMode?: string;
+    musicTheme: string;
+    colorStops: unknown[];
+    obstacles: unknown[];
+    isCustom?: boolean;
+  };
+}
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+async function fetchAllLevels(): Promise<StoredCommunityLevel[]> {
+  const { blobs } = await list({ prefix: PREFIX, limit: 200 });
+  const results = await Promise.all(
+    blobs.map(async (b) => {
+      try {
+        const res = await fetch(b.url, { cache: 'no-store' });
+        if (!res.ok) return null;
+        return (await res.json()) as StoredCommunityLevel;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return results.filter((x): x is StoredCommunityLevel => Boolean(x && x.id && x.level));
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const url = new URL(request.url);
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+    const difficulty = url.searchParams.get('difficulty') ?? 'all';
+    const sort = url.searchParams.get('sort') ?? 'newest';
+
+    let items = await fetchAllLevels();
+
+    if (difficulty && difficulty !== 'all') {
+      items = items.filter((item) => item.level.difficulty === difficulty);
+    }
+
+    if (q) {
+      items = items.filter((item) => {
+        const hay = `${item.level.name} ${item.author} ${item.level.subtitle ?? ''} ${item.id}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    items.sort((a, b) => {
+      if (sort === 'likes') return (b.likes ?? 0) - (a.likes ?? 0);
+      if (sort === 'plays') return (b.plays ?? 0) - (a.plays ?? 0);
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    return jsonResponse({ ok: true, levels: items });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Sunucu hatası';
+    return jsonResponse({ ok: false, error: msg }, 500);
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const action = typeof body.action === 'string' ? body.action : 'publish';
+
+    if (action === 'like' || action === 'play') {
+      const id = typeof body.id === 'string' ? body.id.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+      if (!id) return jsonResponse({ ok: false, error: 'Geçersiz bölüm ID.' }, 400);
+
+      const { blobs } = await list({ prefix: `${PREFIX}${id}.json`, limit: 5 });
+      const blob = blobs.find((b) => b.pathname === `${PREFIX}${id}.json`);
+      if (!blob) return jsonResponse({ ok: false, error: 'Bölüm bulunamadı.' }, 404);
+
+      const res = await fetch(blob.url, { cache: 'no-store' });
+      if (!res.ok) return jsonResponse({ ok: false, error: 'Bölüm okunamadı.' }, 500);
+      const item = (await res.json()) as StoredCommunityLevel;
+
+      if (action === 'like') item.likes = (item.likes ?? 0) + 1;
+      if (action === 'play') item.plays = (item.plays ?? 0) + 1;
+
+      await put(`${PREFIX}${id}.json`, JSON.stringify(item), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+      });
+
+      return jsonResponse({ ok: true, item });
+    }
+
+    // Publish a new community level
+    const rawAuthor = typeof body.author === 'string' ? body.author.trim() : '';
+    const author = rawAuthor.slice(0, 24) || 'Anonim Oyuncu';
+    const lvl = body.level as StoredCommunityLevel['level'] | undefined;
+
+    if (!lvl || typeof lvl !== 'object') {
+      return jsonResponse({ ok: false, error: 'Geçerli bir bölüm verisi gerekli.' }, 400);
+    }
+    if (typeof lvl.name !== 'string' || lvl.name.trim().length < 2) {
+      return jsonResponse({ ok: false, error: 'Bölüm adı en az 2 karakter olmalıdır.' }, 400);
+    }
+    if (!Array.isArray(lvl.obstacles) || lvl.obstacles.length === 0) {
+      return jsonResponse({ ok: false, error: 'Bölümde en az 1 engel bulunmalıdır.' }, 400);
+    }
+    if (lvl.obstacles.length > 1500) {
+      return jsonResponse({ ok: false, error: 'Bölüm en fazla 1500 engel içerebilir.' }, 400);
+    }
+
+    const bpm = Math.max(60, Math.min(240, Math.round(Number(lvl.bpm) || 124)));
+    const length = Math.max(30, Math.min(2000, Math.round(Number(lvl.length) || 140)));
+    const difficulty =
+      lvl.difficulty === 'Kolay' ||
+      lvl.difficulty === 'Orta' ||
+      lvl.difficulty === 'Zor' ||
+      lvl.difficulty === 'Extreme'
+        ? lvl.difficulty
+        : 'Orta';
+
+    const rand = Math.random().toString(36).slice(2, 6);
+    const id = `pub-${Date.now()}-${rand}`;
+
+    const cleanLevel: StoredCommunityLevel['level'] = {
+      ...lvl,
+      id,
+      name: lvl.name.trim().slice(0, 48),
+      subtitle: (typeof lvl.subtitle === 'string' ? lvl.subtitle.trim() : '').slice(0, 120) || `${author} tarafından yüklendi`,
+      difficulty,
+      bpm,
+      length,
+      isCustom: true,
+    };
+
+    const item: StoredCommunityLevel = {
+      id,
+      author,
+      createdAt: new Date().toISOString(),
+      plays: 0,
+      likes: 0,
+      level: cleanLevel,
+    };
+
+    await put(`${PREFIX}${id}.json`, JSON.stringify(item), {
+      access: 'public',
+      contentType: 'application/json',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+
+    return jsonResponse({ ok: true, item }, 201);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Yükleme hatası';
+    return jsonResponse({ ok: false, error: msg }, 500);
+  }
+}
