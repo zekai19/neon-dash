@@ -13,6 +13,7 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MINI_PLAYER_SIZE,
+  NO_CEILING_KILL_Y,
   PLAYER_SCREEN_X_TILES,
   PLAYER_SIZE,
   SPEED_PORTAL_MAP,
@@ -255,6 +256,7 @@ export interface RenderParams {
   dualWaveTrail?: { x: number; y: number }[];
   spiderBeams?: SpiderBeam[];
   objectOffsets?: { x: number; y: number }[];
+  cameraY?: number;
 }
 
 export function renderGame(params: RenderParams): void {
@@ -275,6 +277,7 @@ export function renderGame(params: RenderParams): void {
     dualWaveTrail = [],
     spiderBeams = [],
     objectOffsets = [],
+    cameraY = 0,
   } = params;
 
   const progress = Math.max(0, Math.min(1, player.x / level.length));
@@ -282,7 +285,8 @@ export function renderGame(params: RenderParams): void {
 
   const cameraX = player.x - PLAYER_SCREEN_X_TILES;
   const worldToScreenX = (wx: number) => (wx - cameraX) * TILE_SIZE;
-  const worldToScreenY = (wy: number) => GROUND_SCREEN_Y - wy * TILE_SIZE;
+  const worldToScreenY = (wy: number) => GROUND_SCREEN_Y - (wy - cameraY) * TILE_SIZE;
+  const groundScreenY = worldToScreenY(0);
 
   ctx.save();
   ctx.translate(shakeOffset.x, shakeOffset.y);
@@ -339,27 +343,64 @@ export function renderGame(params: RenderParams): void {
     ctx.restore();
   }
 
-  // 3. Ceiling bar (visible in aerial/flip modes, or subtly always at y = CEILING_TILES)
-  const ceilingScreenY = worldToScreenY(CEILING_TILES);
-  const showStrongCeiling =
-    player.mode === 'ship' ||
-    player.mode === 'ufo' ||
-    player.mode === 'wave' ||
-    player.mode === 'ball' ||
-    player.mode === 'spider' ||
-    player.gravityDir === -1;
-  ctx.save();
-  ctx.fillStyle = palette.ground;
-  ctx.globalAlpha = showStrongCeiling ? 0.92 : 0.38;
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, ceilingScreenY);
-  ctx.globalAlpha = showStrongCeiling ? 0.95 : 0.35;
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = showStrongCeiling ? 3 : 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, ceilingScreenY);
-  ctx.lineTo(LOGICAL_WIDTH, ceilingScreenY);
-  ctx.stroke();
-  ctx.restore();
+  // 3. Ceiling bar (classic ceiling at y = CEILING_TILES, OR high-altitude lethal spike platform in no_ceiling mode)
+  const isNoCeiling = level.ceilingMode === 'no_ceiling';
+  const ceilingScreenY = worldToScreenY(isNoCeiling ? NO_CEILING_KILL_Y : CEILING_TILES);
+  if (isNoCeiling) {
+    // Draw deadly high-altitude spike platform when within view
+    if (ceilingScreenY > -120) {
+      ctx.save();
+      ctx.fillStyle = '#1b040c';
+      ctx.fillRect(0, -40, LOGICAL_WIDTH, Math.max(0, ceilingScreenY + 40));
+
+      ctx.shadowColor = '#ff1744';
+      ctx.shadowBlur = 14 + beatPulse * 8;
+      ctx.strokeStyle = '#ff1744';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, ceilingScreenY);
+      ctx.lineTo(LOGICAL_WIDTH, ceilingScreenY);
+      ctx.stroke();
+
+      // Downward lethal spikes hanging from the high platform
+      const spikeW = TILE_SIZE;
+      const spikeH = TILE_SIZE * 0.75;
+      const startOffset = -((cameraX * spikeW) % spikeW);
+      for (let sx = startOffset - spikeW; sx < LOGICAL_WIDTH + spikeW; sx += spikeW) {
+        ctx.fillStyle = '#240511';
+        ctx.beginPath();
+        ctx.moveTo(sx + 2, ceilingScreenY);
+        ctx.lineTo(sx + spikeW / 2, ceilingScreenY + spikeH);
+        ctx.lineTo(sx + spikeW - 2, ceilingScreenY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ff1744';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  } else {
+    const showStrongCeiling =
+      player.mode === 'ship' ||
+      player.mode === 'ufo' ||
+      player.mode === 'wave' ||
+      player.mode === 'ball' ||
+      player.mode === 'spider' ||
+      player.gravityDir === -1;
+    ctx.save();
+    ctx.fillStyle = palette.ground;
+    ctx.globalAlpha = showStrongCeiling ? 0.92 : 0.38;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, ceilingScreenY);
+    ctx.globalAlpha = showStrongCeiling ? 0.95 : 0.35;
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = showStrongCeiling ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, ceilingScreenY);
+    ctx.lineTo(LOGICAL_WIDTH, ceilingScreenY);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // 4. Floating "ATTEMPT N" world text near start
   const attemptScreenX = worldToScreenX(4.5);
@@ -375,18 +416,19 @@ export function renderGame(params: RenderParams): void {
   // 5. Finish Line Wall
   const finishX = worldToScreenX(level.length);
   if (finishX < LOGICAL_WIDTH + 100) {
-    const fGrad = ctx.createLinearGradient(finishX, ceilingScreenY, finishX + 60, ceilingScreenY);
+    const wallTop = Math.min(0, ceilingScreenY);
+    const fGrad = ctx.createLinearGradient(finishX, wallTop, finishX + 60, wallTop);
     fGrad.addColorStop(0, palette.accent);
     fGrad.addColorStop(1, 'transparent');
     ctx.save();
     ctx.globalAlpha = 0.45 + beatPulse * 0.25;
     ctx.fillStyle = fGrad;
-    ctx.fillRect(finishX, ceilingScreenY, 60, GROUND_SCREEN_Y - ceilingScreenY);
+    ctx.fillRect(finishX, wallTop, 60, groundScreenY - wallTop);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(finishX, ceilingScreenY);
-    ctx.lineTo(finishX, GROUND_SCREEN_Y);
+    ctx.moveTo(finishX, wallTop);
+    ctx.lineTo(finishX, groundScreenY);
     ctx.stroke();
     ctx.restore();
   }
@@ -442,7 +484,9 @@ export function renderGame(params: RenderParams): void {
   }
 
   // 8. Ground Floor with scrolling neon grid
-  drawGround(ctx, cameraX, palette.ground, palette.accent, beatPulse);
+  if (groundScreenY < LOGICAL_HEIGHT + 10) {
+    drawGround(ctx, cameraX, palette.ground, palette.accent, beatPulse, groundScreenY);
+  }
 
   // 9. Particles
   for (const p of particles) {
@@ -835,11 +879,12 @@ function drawGround(
   cameraX: number,
   groundColor: string,
   accent: string,
-  beatPulse: number
+  beatPulse: number,
+  groundY = GROUND_SCREEN_Y
 ): void {
   ctx.save();
   ctx.fillStyle = groundColor;
-  ctx.fillRect(0, GROUND_SCREEN_Y, LOGICAL_WIDTH, LOGICAL_HEIGHT - GROUND_SCREEN_Y);
+  ctx.fillRect(0, groundY, LOGICAL_WIDTH, Math.max(0, LOGICAL_HEIGHT - groundY));
 
   // Perspective / scrolling neon grid tiles on ground
   const tilePx = TILE_SIZE;
@@ -850,11 +895,11 @@ function drawGround(
 
   for (let x = offsetX; x < LOGICAL_WIDTH + tilePx; x += tilePx) {
     ctx.beginPath();
-    ctx.moveTo(x, GROUND_SCREEN_Y);
+    ctx.moveTo(x, groundY);
     ctx.lineTo(x, LOGICAL_HEIGHT);
     ctx.stroke();
   }
-  for (let y = GROUND_SCREEN_Y + tilePx; y < LOGICAL_HEIGHT; y += tilePx) {
+  for (let y = groundY + tilePx; y < LOGICAL_HEIGHT; y += tilePx) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(LOGICAL_WIDTH, y);
@@ -868,8 +913,8 @@ function drawGround(
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(0, GROUND_SCREEN_Y);
-  ctx.lineTo(LOGICAL_WIDTH, GROUND_SCREEN_Y);
+  ctx.moveTo(0, groundY);
+  ctx.lineTo(LOGICAL_WIDTH, groundY);
   ctx.stroke();
   ctx.restore();
 }

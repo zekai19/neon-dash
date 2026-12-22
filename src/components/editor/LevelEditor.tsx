@@ -1155,6 +1155,35 @@ export function LevelEditor({
 
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Tavan Ayarı
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    onClick={() => setLevel((prev) => ({ ...prev, ceilingMode: 'ceiling' }))}
+                    className={`rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
+                      (level.ceilingMode ?? 'ceiling') === 'ceiling'
+                        ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200'
+                        : 'border-white/10 bg-white/5 text-slate-400'
+                    }`}
+                  >
+                    Tavanlı (Klasik)
+                  </button>
+                  <button
+                    onClick={() => setLevel((prev) => ({ ...prev, ceilingMode: 'no_ceiling' }))}
+                    className={`rounded-lg border py-1.5 text-[10px] font-bold transition cursor-pointer ${
+                      level.ceilingMode === 'no_ceiling'
+                        ? 'border-red-400 bg-red-500/25 text-red-200'
+                        : 'border-white/10 bg-white/5 text-slate-400'
+                    }`}
+                    title="Yukarıya çok çıkabilirsin ama en üstteki diken platformuna değersen ölürsün"
+                  >
+                    Tavansız (▲ Diken)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                   Müzik Sentezi
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">

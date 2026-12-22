@@ -4,6 +4,7 @@ export const LOGICAL_HEIGHT = 720;
 export const TILE_SIZE = 48;
 export const GROUND_SCREEN_Y = 584; // Y pixel on logical canvas where y=0 sits
 export const CEILING_TILES = 10; // Ceiling height in tiles (y = 10)
+export const NO_CEILING_KILL_Y = 24; // High-altitude lethal spike platform Y in ceilingless mode
 
 /** Fixed physics timestep (120Hz) for deterministic physics across 60/120/144Hz monitors */
 export const FIXED_DT = 1 / 120;

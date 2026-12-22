@@ -1,4 +1,9 @@
-import { CEILING_TILES, SPEED_PORTAL_MAP, TILE_SIZE } from '../../engine/constants';
+import {
+  CEILING_TILES,
+  NO_CEILING_KILL_Y,
+  SPEED_PORTAL_MAP,
+  TILE_SIZE,
+} from '../../engine/constants';
 import type { LevelData, LevelObject, ObstacleType } from '../../types/game';
 
 export type EditorTool = ObstacleType | 'select' | 'finish' | 'start_marker';
@@ -38,7 +43,7 @@ export function screenToGridCell(
 
   return {
     x: Math.max(0, Math.floor(worldX)),
-    y: Math.max(0, Math.min(CEILING_TILES - 1, Math.floor(worldY))),
+    y: Math.max(0, Math.min(NO_CEILING_KILL_Y - 2, Math.floor(worldY))),
   };
 }
 
@@ -101,7 +106,9 @@ export function renderEditorCanvas(state: EditorRenderState): void {
 
   const tilePx = TILE_SIZE * zoom;
   const groundY = getEditorGroundY(height);
-  const ceilingY = groundY - CEILING_TILES * tilePx;
+  const isNoCeiling = level.ceilingMode === 'no_ceiling';
+  const maxGridY = isNoCeiling ? NO_CEILING_KILL_Y : CEILING_TILES;
+  const ceilingY = groundY - maxGridY * tilePx;
 
   const worldToX = (wx: number) => (wx - cameraX) * tilePx;
   const worldToY = (wy: number) => groundY - wy * tilePx;
@@ -149,18 +156,24 @@ export function renderEditorCanvas(state: EditorRenderState): void {
       }
     }
 
-    for (let ty = 0; ty <= CEILING_TILES; ty++) {
+    for (let ty = 0; ty <= maxGridY; ty++) {
       const sy = worldToY(ty);
       if (sy < -10 || sy > height) continue;
       ctx.strokeStyle =
-        ty === CEILING_TILES ? 'rgba(255, 42, 133, 0.5)' : 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = ty === CEILING_TILES ? 2 : 1;
+        ty === maxGridY
+          ? isNoCeiling
+            ? 'rgba(255, 23, 68, 0.75)'
+            : 'rgba(255, 42, 133, 0.5)'
+          : isNoCeiling && ty === CEILING_TILES
+            ? 'rgba(0, 240, 255, 0.25)'
+            : 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = ty === maxGridY ? 2 : 1;
       ctx.beginPath();
       ctx.moveTo(0, sy);
       ctx.lineTo(width, sy);
       ctx.stroke();
 
-      if (ty < CEILING_TILES) {
+      if (ty < maxGridY) {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
         ctx.font = '600 10px Inter, sans-serif';
         ctx.fillText(`Y${ty}`, 6, sy - 4);

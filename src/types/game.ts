@@ -108,6 +108,8 @@ export interface LevelData {
   speedMultiplier?: number;
   /** Optional starting mode (defaults to 'cube') */
   startMode?: GameMode;
+  /** 'ceiling' = classic ceiling at y=10; 'no_ceiling' = open sky with high spike kill platform */
+  ceilingMode?: 'ceiling' | 'no_ceiling';
   /** Musical scale/key preset for Web Audio synth */
   musicTheme: MusicTheme;
   colorStops: ColorStop[];

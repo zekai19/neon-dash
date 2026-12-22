@@ -31,6 +31,7 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MAX_FRAME_DT,
+  NO_CEILING_KILL_Y,
   ORB_BLACK_VEL,
   ORB_BLUE_VEL,
   ORB_GREEN_VEL,
@@ -117,6 +118,7 @@ export class GameEngine {
   private hudEmitTimer = 0;
   private eventBanner: string | null = null;
   private eventBannerTimer = 0;
+  private cameraY = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -283,6 +285,7 @@ export class GameEngine {
     this.dualRobotBoostTimer = 0;
     this.justPressed = false;
     this.respawnTimer = 0;
+    this.cameraY = 0;
 
     if (!forceStart && this.practiceMode && this.checkpoints.length > 0) {
       const cp = this.checkpoints[this.checkpoints.length - 1];
@@ -333,13 +336,18 @@ export class GameEngine {
     this.rafId = requestAnimationFrame(this.loop);
   };
 
+  private getCeilingLimit(): number {
+    return this.level.ceilingMode === 'no_ceiling' ? NO_CEILING_KILL_Y : CEILING_TILES;
+  }
+
   private findSpiderTargetY(dir: 1 | -1, p: PlayerState = this.player): number {
     const pSize = getPlayerSize(p);
     const pLeft = p.x + 0.08;
     const pRight = p.x + pSize - 0.08;
+    const ceilLimit = this.getCeilingLimit();
 
     if (dir === -1) {
-      let bestY = CEILING_TILES - pSize;
+      let bestY = ceilLimit - pSize;
       for (const obs of this.level.obstacles) {
         if (obs.type !== 'block' && obs.type !== 'platform') continue;
         const ow = obs.w ?? 1;
@@ -361,7 +369,7 @@ export class GameEngine {
           bestY = Math.max(bestY, top);
         }
       }
-      return Math.min(CEILING_TILES - pSize, bestY);
+      return Math.min(ceilLimit - pSize, bestY);
     }
   }
 
@@ -412,8 +420,18 @@ export class GameEngine {
 
     // Vertical physics for primary & optional dual player
     this.stepPlayerVertical(this.player, false, dt, speed, pressedThisTick);
+    if (this.player.dead) return;
     if (this.dualPlayer) {
       this.stepPlayerVertical(this.dualPlayer, true, dt, speed, pressedThisTick);
+      if (this.player.dead) return;
+    }
+
+    // Smooth vertical camera follow in ceilingless mode
+    if (this.level.ceilingMode === 'no_ceiling') {
+      const targetCamY = Math.max(0, Math.min(NO_CEILING_KILL_Y - 8.5, this.player.y - 5.2));
+      this.cameraY += (targetCamY - this.cameraY) * Math.min(1, dt * 8.5);
+    } else {
+      this.cameraY = 0;
     }
 
     // Obstacle interactions & collisions
@@ -643,8 +661,13 @@ export class GameEngine {
       }
     }
 
-    // Ceiling boundary (y = CEILING_TILES)
-    if (p.y + pSize >= CEILING_TILES) {
+    // Ceiling boundary (classic ceiling vs high-altitude lethal spike platform)
+    if (this.level.ceilingMode === 'no_ceiling') {
+      if (p.y + pSize >= NO_CEILING_KILL_Y - 0.35) {
+        this.killPlayer();
+        return;
+      }
+    } else if (p.y + pSize >= CEILING_TILES) {
       p.y = CEILING_TILES - pSize;
       p.vy = Math.min(0, p.vy);
       if (p.gravityDir === -1) {
@@ -1226,10 +1249,11 @@ export class GameEngine {
               );
             } else {
               this.player.mini = false;
-              this.player.y = Math.min(this.player.y, CEILING_TILES - PLAYER_SIZE);
+              const maxNormalY = this.getCeilingLimit() - PLAYER_SIZE;
+              this.player.y = Math.min(this.player.y, maxNormalY);
               if (this.dualPlayer) {
                 this.dualPlayer.mini = false;
-                this.dualPlayer.y = Math.min(this.dualPlayer.y, CEILING_TILES - PLAYER_SIZE);
+                this.dualPlayer.y = Math.min(this.dualPlayer.y, maxNormalY);
               }
               this.particles.spawnRingBurst(
                 oRect.x + oRect.w * 0.5,
@@ -1391,6 +1415,7 @@ export class GameEngine {
       dualWaveTrail: this.dualWaveTrail,
       spiderBeams: this.spiderBeams,
       objectOffsets: this.objectOffsets,
+      cameraY: this.cameraY,
     });
   }
 

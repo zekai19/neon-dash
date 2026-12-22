@@ -165,6 +165,7 @@ export function createDefaultCustomLevel(): LevelData {
     length: 140,
     speedMultiplier: 1.0,
     startMode: 'cube',
+    ceilingMode: 'ceiling',
     musicTheme: 'synthwave',
     colorStops: THEME_PRESETS[0].colorStops,
     obstacles: [
@@ -232,10 +233,10 @@ export function validateLevelJson(rawText: string): ValidationResult {
     }
     const x = Number(item.x);
     const y = Number(item.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < -5 || y > 14) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < -5 || y > 24) {
       return {
         ok: false,
-        error: `obstacles[${i}] için geçersiz koordinatlar (x >= 0, -5 <= y <= 14 olmalı).`,
+        error: `obstacles[${i}] için geçersiz koordinatlar (x >= 0, -5 <= y <= 24 olmalı).`,
       };
     }
     const clean: LevelObject = {
@@ -289,6 +290,8 @@ export function validateLevelJson(rawText: string): ValidationResult {
     typeof obj.startMode === 'string' && VALID_START_MODES.has(obj.startMode)
       ? (obj.startMode as LevelData['startMode'])
       : 'cube';
+  const ceilingMode: LevelData['ceilingMode'] =
+    obj.ceilingMode === 'no_ceiling' ? 'no_ceiling' : 'ceiling';
   const musicTheme =
     obj.musicTheme === 'synthwave' ||
     obj.musicTheme === 'cyberpunk' ||
@@ -331,6 +334,7 @@ export function validateLevelJson(rawText: string): ValidationResult {
         ? obj.speedMultiplier
         : 1.0,
     startMode,
+    ceilingMode,
     musicTheme,
     colorStops,
     obstacles: cleanObstacles,
