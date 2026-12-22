@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { soundEngine } from './audio/soundEngine';
+import { CommunityLevels } from './components/CommunityLevels';
 import { CustomizeModal } from './components/CustomizeModal';
 import { LevelEditor } from './components/editor/LevelEditor';
 import { GameView } from './components/GameView';
@@ -16,7 +17,7 @@ import {
 } from './storage/progress';
 import type { LevelData, PlayerCustomization } from './types/game';
 
-type Screen = 'menu' | 'levels' | 'game' | 'editor';
+type Screen = 'menu' | 'levels' | 'community' | 'game' | 'editor';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('menu');
@@ -29,6 +30,7 @@ export default function App() {
   const [activeLevel, setActiveLevel] = useState<LevelData>(LEVELS[0]);
   const [editingLevel, setEditingLevel] = useState<LevelData | null>(null);
   const [practiceMode, setPracticeMode] = useState(false);
+  const [returnScreen, setReturnScreen] = useState<'levels' | 'community'>('levels');
 
   const handleToggleMute = useCallback(() => {
     const next = !muted;
@@ -41,14 +43,18 @@ export default function App() {
     saveCustomization(next);
   }, []);
 
-  const handleSelectLevel = useCallback((level: LevelData, practice: boolean) => {
-    soundEngine.unlock();
-    setActiveLevel(level);
-    setPracticeMode(practice);
-    updateLevelProgress(level.id, 0, practice, true);
-    setProgressMap(loadAllProgress());
-    setScreen('game');
-  }, []);
+  const handleSelectLevel = useCallback(
+    (level: LevelData, practice: boolean, from: 'levels' | 'community' = 'levels') => {
+      soundEngine.unlock();
+      setActiveLevel(level);
+      setPracticeMode(practice);
+      setReturnScreen(from);
+      updateLevelProgress(level.id, 0, practice, true);
+      setProgressMap(loadAllProgress());
+      setScreen('game');
+    },
+    []
+  );
 
   const handleProgress = useCallback(
     (percent: number, practice: boolean, incrementAttempt = false) => {
@@ -120,6 +126,20 @@ export default function App() {
           onCloneToEditor={handleCloneToEditor}
           onOpenCustomize={() => setShowCustomize(true)}
           onOpenEditor={() => handleOpenEditor(null)}
+          onOpenCommunity={() => {
+            soundEngine.unlock();
+            setScreen('community');
+          }}
+        />
+      )}
+
+      {screen === 'community' && (
+        <CommunityLevels
+          customLevels={customLevels}
+          onPlayLevel={(lvl, practice) => handleSelectLevel(lvl, practice, 'community')}
+          onCloneToEditor={handleCloneToEditor}
+          onOpenEditor={() => handleOpenEditor(null)}
+          onBack={() => setScreen('menu')}
         />
       )}
 
@@ -164,7 +184,7 @@ export default function App() {
           hasNextLevel={hasNextLevel}
           onToggleMute={handleToggleMute}
           onProgress={handleProgress}
-          onExit={() => setScreen('levels')}
+          onExit={() => setScreen(returnScreen)}
           onNextLevel={handleNextLevel}
         />
       )}

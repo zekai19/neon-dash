@@ -17,9 +17,14 @@ import {
   Trash2,
   Undo2,
   Upload,
+  UploadCloud,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import {
+  getSavedAuthorName,
+  publishCommunityLevel,
+} from '../../storage/communityLevels';
 import {
   deleteCustomLevel,
   loadCustomLevels,
@@ -208,6 +213,10 @@ export function LevelEditor({
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showPublish, setShowPublish] = useState(false);
+  const [publishAuthor, setPublishAuthor] = useState(() => getSavedAuthorName());
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   // Embedded Test Play state
   const [testPlayConfig, setTestPlayConfig] = useState<{ startX: number } | null>(null);
@@ -628,7 +637,7 @@ export function LevelEditor({
           </div>
         </div>
 
-        {/* Right Actions: Save, Export, Import, Test Play */}
+        {/* Right Actions: Save, Publish, Export, Import, Test Play */}
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => handleSaveLevel(level)}
@@ -636,6 +645,17 @@ export function LevelEditor({
           >
             <Save className="h-3.5 w-3.5" />
             KAYDET
+          </button>
+          <button
+            onClick={() => {
+              setPublishError(null);
+              setShowPublish(true);
+            }}
+            className="flex items-center gap-1.5 rounded-lg border border-purple-400/50 bg-purple-500/20 px-3 py-1.5 font-display text-[11px] font-bold text-purple-200 hover:bg-purple-500/35 transition cursor-pointer"
+            title="Online Topluluğa Yükle"
+          >
+            <UploadCloud className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">YAYINLA</span>
           </button>
           <button
             onClick={() => setShowExport(true)}
@@ -1321,7 +1341,71 @@ export function LevelEditor({
         </aside>
       </div>
 
-      {/* JSON EXPORT / IMPORT MODALS */}
+      {/* JSON EXPORT / IMPORT & PUBLISH MODALS */}
+      {showPublish && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-2xl border border-purple-400/40 bg-[#0b0e24]/95 p-6 shadow-2xl space-y-4">
+            <h3 className="font-display text-lg font-black text-purple-300 flex items-center gap-2">
+              <UploadCloud className="h-5 w-5" />
+              ONLİNE YAYINLA
+            </h3>
+            <p className="text-xs text-slate-400">
+              <strong>{level.name}</strong> bölümünü diğer oyuncuların arayıp oynayabilmesi için
+              online topluluğa yükle.
+            </p>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                Oyuncu Adın
+              </label>
+              <input
+                type="text"
+                maxLength={24}
+                value={publishAuthor}
+                onChange={(e) => setPublishAuthor(e.target.value)}
+                placeholder="Örn: zekai19"
+                className="w-full rounded-xl border border-white/15 bg-[#050819] px-3 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+              />
+            </div>
+            {publishError && (
+              <div className="rounded-xl border border-red-500/50 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {publishError}
+              </div>
+            )}
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setShowPublish(false)}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                disabled={publishing}
+                onClick={async () => {
+                  const cleanAuthor = publishAuthor.trim();
+                  if (cleanAuthor.length < 2) {
+                    setPublishError('Lütfen en az 2 karakterlik bir oyuncu adı girin.');
+                    return;
+                  }
+                  setPublishError(null);
+                  setPublishing(true);
+                  const res = await publishCommunityLevel(cleanAuthor, level);
+                  setPublishing(false);
+                  if (!res.ok) {
+                    setPublishError(res.error || 'Yükleme başarısız.');
+                    return;
+                  }
+                  setShowPublish(false);
+                  flashToast('Bölüm online topluluğa yayınlandı!');
+                }}
+                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2 font-display text-xs font-black text-white hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                {publishing ? 'YÜKLENİYOR...' : 'YAYINLA'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {showExport && (
         <JsonExportModal level={level} onClose={() => setShowExport(false)} />
       )}

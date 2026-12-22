@@ -1,0 +1,533 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Copy,
+  Diamond,
+  Globe,
+  Heart,
+  Loader2,
+  Music,
+  Play,
+  RefreshCw,
+  Search,
+  UploadCloud,
+  User,
+  X,
+} from 'lucide-react';
+import {
+  fetchCommunityLevels,
+  getLikedLevelIds,
+  getSavedAuthorName,
+  likeCommunityLevel,
+  publishCommunityLevel,
+  recordCommunityPlay,
+} from '../storage/communityLevels';
+import type { CommunityLevel, LevelData } from '../types/game';
+import { validateLevelJson } from '../utils/levelSchema';
+
+interface CommunityLevelsProps {
+  customLevels: LevelData[];
+  onPlayLevel: (level: LevelData, practiceMode: boolean) => void;
+  onCloneToEditor: (level: LevelData) => void;
+  onOpenEditor: () => void;
+  onBack: () => void;
+}
+
+const DIFFICULTY_STYLES: Record<LevelData['difficulty'], string> = {
+  Kolay: 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300',
+  Orta: 'border-amber-400/40 bg-amber-400/15 text-amber-300',
+  Zor: 'border-pink-500/40 bg-pink-500/15 text-pink-300',
+  Extreme:
+    'border-red-500/70 bg-red-600/25 text-red-200 shadow-[0_0_12px_rgba(255,23,68,0.55)]',
+};
+
+export function CommunityLevels({
+  customLevels,
+  onPlayLevel,
+  onCloneToEditor,
+  onOpenEditor,
+  onBack,
+}: CommunityLevelsProps) {
+  const [levels, setLevels] = useState<CommunityLevel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [offlineMode, setOfflineMode] = useState(false);
+
+  // Search, filter, sort
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'likes' | 'plays'>('newest');
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => getLikedLevelIds());
+
+  // Upload modal state
+  const [showUpload, setShowUpload] = useState(false);
+  const [authorName, setAuthorName] = useState(() => getSavedAuthorName());
+  const [uploadTab, setUploadTab] = useState<'saved' | 'json'>(
+    customLevels.length > 0 ? 'saved' : 'json'
+  );
+  const [selectedCustomId, setSelectedCustomId] = useState<string>(customLevels[0]?.id ?? '');
+  const [jsonInput, setJsonInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const flashToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(searchQuery), 220);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const loadLevels = useCallback(async () => {
+    setLoading(true);
+    const res = await fetchCommunityLevels({
+      q: debouncedQuery,
+      difficulty: difficultyFilter,
+      sort: sortBy,
+    });
+    setLevels(res.levels);
+    setOfflineMode(res.offline);
+    setLoading(false);
+  }, [debouncedQuery, difficultyFilter, sortBy]);
+
+  useEffect(() => {
+    loadLevels();
+  }, [loadLevels]);
+
+  const handlePlay = (item: CommunityLevel, practice: boolean) => {
+    recordCommunityPlay(item.id);
+    setLevels((prev) =>
+      prev.map((x) => (x.id === item.id ? { ...x, plays: (x.plays ?? 0) + 1 } : x))
+    );
+    onPlayLevel(item.level, practice);
+  };
+
+  const handleLike = async (item: CommunityLevel) => {
+    if (likedIds.has(item.id)) return;
+    const nextLiked = new Set(likedIds);
+    nextLiked.add(item.id);
+    setLikedIds(nextLiked);
+    setLevels((prev) =>
+      prev.map((x) => (x.id === item.id ? { ...x, likes: (x.likes ?? 0) + 1 } : x))
+    );
+    await likeCommunityLevel(item.id);
+  };
+
+  const handlePublish = async () => {
+    setUploadError(null);
+    const cleanAuthor = authorName.trim();
+    if (cleanAuthor.length < 2) {
+      setUploadError('Lütfen en az 2 karakterlik bir oyuncu adı girin.');
+      return;
+    }
+
+    let levelToUpload: LevelData | null = null;
+    if (uploadTab === 'saved') {
+      levelToUpload = customLevels.find((l) => l.id === selectedCustomId) ?? null;
+      if (!levelToUpload) {
+        setUploadError('Lütfen yüklenecek özel bölümü seçin.');
+        return;
+      }
+    } else {
+      const check = validateLevelJson(jsonInput);
+      if (!check.ok || !check.data) {
+        setUploadError(check.error || 'Geçersiz bölüm JSON verisi.');
+        return;
+      }
+      levelToUpload = check.data;
+    }
+
+    setUploading(true);
+    const res = await publishCommunityLevel(cleanAuthor, levelToUpload);
+    setUploading(false);
+
+    if (!res.ok) {
+      setUploadError(res.error || 'Yükleme sırasında bir hata oluştu.');
+      return;
+    }
+
+    setShowUpload(false);
+    setJsonInput('');
+    flashToast(
+      res.offline
+        ? 'Bölüm yerel topluluğa yüklendi!'
+        : `"${levelToUpload.name}" tüm oyuncular için yayınlandı!`
+    );
+    loadLevels();
+  };
+
+  return (
+    <div className="relative h-screen w-full overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#050821] via-[#13082e] to-[#1e0728]">
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-emerald-400/50 bg-[#071a1a]/95 px-5 py-2.5 font-display text-xs font-bold text-emerald-200 shadow-2xl backdrop-blur">
+          {toast}
+        </div>
+      )}
+
+      <div className="flex min-h-full w-full flex-col items-center px-4 py-10">
+        <div className="w-full max-w-5xl">
+          {/* Header */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Ana Menü
+            </button>
+
+            <div className="text-center sm:text-left flex-1">
+              <div className="inline-flex items-center gap-2">
+                <Globe className="h-6 w-6 text-purple-400" />
+                <h2 className="font-display text-2xl sm:text-3xl font-black tracking-wider text-purple-300">
+                  ONLİNE BÖLÜMLER
+                </h2>
+              </div>
+              <p className="text-xs text-slate-400">
+                Diğer oyuncuların tasarladığı bölümleri ara, oyna, beğen veya kendi bölümünü yükle!
+                {offlineMode && ' (Yerel mod)'}
+              </p>
+            </div>
+
+            <button
+              onClick={() => {
+                setUploadError(null);
+                setUploadTab(customLevels.length > 0 ? 'saved' : 'json');
+                setSelectedCustomId(customLevels[0]?.id ?? '');
+                setShowUpload(true);
+              }}
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 px-5 py-2.5 font-display text-xs font-black tracking-wider text-white shadow-lg shadow-fuchsia-500/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
+            >
+              <UploadCloud className="h-4 w-4" />
+              BÖLÜM YÜKLE
+            </button>
+          </div>
+
+          {/* Search + Filters Bar */}
+          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-white/15 bg-[#0a0f2a]/85 p-4 backdrop-blur">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Bölüm adı, yapımcı veya ID ara..."
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] py-2.5 pl-10 pr-9 text-sm text-white placeholder-slate-500 focus:border-purple-400 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-white cursor-pointer"
+                    aria-label="Aramayı temizle"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {(['newest', 'likes', 'plays'] as const).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSortBy(s)}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                      sortBy === s
+                        ? 'border-cyan-400/60 bg-cyan-400/20 text-cyan-200'
+                        : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {s === 'newest' ? 'En Yeni' : s === 'likes' ? 'En Beğenilen' : 'En Çok Oynanan'}
+                  </button>
+                ))}
+                <button
+                  onClick={loadLevels}
+                  className="rounded-lg border border-white/15 bg-white/5 p-2 text-slate-300 hover:bg-white/10 transition cursor-pointer"
+                  title="Yenile"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Difficulty Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', 'Kolay', 'Orta', 'Zor', 'Extreme'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDifficultyFilter(d)}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    difficultyFilter === d
+                      ? 'border-purple-400 bg-purple-500/25 text-purple-100'
+                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {d === 'all' ? 'Tüm Zorluklar' : d}
+                </button>
+              ))}
+              <span className="ml-auto text-xs text-slate-400">
+                {levels.length} bölüm listeleniyor
+              </span>
+            </div>
+          </div>
+
+          {/* Results Grid */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3">
+              <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
+              <span className="text-sm">Topluluk bölümleri yükleniyor...</span>
+            </div>
+          ) : levels.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] p-12 text-center">
+              <Globe className="mx-auto mb-3 h-10 w-10 text-purple-400/60" />
+              <h3 className="font-display text-lg font-bold text-white">
+                {searchQuery || difficultyFilter !== 'all'
+                  ? 'Aramanızla eşleşen bölüm bulunamadı'
+                  : 'Henüz online bölüm yüklenmemiş'}
+              </h3>
+              <p className="mt-1.5 text-sm text-slate-400">
+                İlk bölümü sen yükleyerek diğer oyuncularla paylaşabilirsin!
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  onClick={() => setShowUpload(true)}
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2.5 font-display text-xs font-black text-white hover:brightness-110 transition cursor-pointer"
+                >
+                  <UploadCloud className="h-4 w-4" />
+                  BÖLÜM YÜKLE
+                </button>
+                <button
+                  onClick={onOpenEditor}
+                  className="rounded-xl border border-emerald-400/40 bg-emerald-400/15 px-5 py-2.5 font-display text-xs font-bold text-emerald-200 hover:bg-emerald-400/25 transition cursor-pointer"
+                >
+                  LEVEL EDITOR&apos;E GİT
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {levels.map((item) => {
+                const lvl = item.level;
+                const liked = likedIds.has(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex flex-col justify-between rounded-2xl border p-5 backdrop-blur transition ${
+                      lvl.difficulty === 'Extreme'
+                        ? 'border-red-500/45 bg-gradient-to-b from-[#210612]/95 to-[#0d0517]/95 hover:border-red-400'
+                        : 'border-purple-400/25 bg-[#0c0e29]/90 hover:border-purple-400/60'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300 truncate max-w-[140px]">
+                          <User className="h-3 w-3 shrink-0" />
+                          {item.author}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                            DIFFICULTY_STYLES[lvl.difficulty] ?? DIFFICULTY_STYLES.Orta
+                          }`}
+                        >
+                          {lvl.difficulty}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 font-display text-lg font-bold text-white truncate">
+                        {lvl.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-400 line-clamp-2 min-h-[32px]">
+                        {lvl.subtitle}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1">
+                          <Music className="h-3 w-3 text-cyan-400" />
+                          {lvl.bpm} BPM
+                        </span>
+                        <span className="rounded-lg bg-white/5 px-2 py-1">
+                          {lvl.obstacles.length} nesne
+                        </span>
+                        <span className="rounded-lg bg-white/5 px-2 py-1 text-slate-400">
+                          ▶ {item.plays ?? 0}
+                        </span>
+                        <button
+                          onClick={() => handleLike(item)}
+                          disabled={liked}
+                          className={`ml-auto inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                            liked
+                              ? 'border-pink-400/50 bg-pink-500/25 text-pink-200 cursor-default'
+                              : 'border-white/15 bg-white/5 text-slate-300 hover:border-pink-400/50 hover:text-pink-200 cursor-pointer'
+                          }`}
+                          title={liked ? 'Beğendin' : 'Beğen'}
+                        >
+                          <Heart className={`h-3 w-3 ${liked ? 'fill-pink-400 text-pink-400' : ''}`} />
+                          {item.likes ?? 0}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-col gap-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => handlePlay(item, false)}
+                          className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-400 via-fuchsia-400 to-pink-400 py-2.5 font-display text-xs font-black text-slate-950 hover:brightness-110 transition cursor-pointer"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-slate-950" />
+                          OYNA
+                        </button>
+                        <button
+                          onClick={() => handlePlay(item, true)}
+                          className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-400/10 py-2.5 font-display text-xs font-bold text-emerald-300 hover:bg-emerald-400/20 transition cursor-pointer"
+                        >
+                          <Diamond className="h-3 w-3 fill-emerald-400" />
+                          PRATİK
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => onCloneToEditor(lvl)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-400/10 py-1.5 font-display text-[10px] font-bold text-cyan-200 hover:bg-cyan-400/20 transition cursor-pointer"
+                      >
+                        <Copy className="h-3 w-3" />
+                        EDİTÖRE KOPYALA
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* UPLOAD MODAL */}
+      {showUpload && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-lg rounded-2xl border border-purple-400/40 bg-[#0b0e24]/95 p-6 shadow-2xl">
+            <button
+              onClick={() => setShowUpload(false)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+              aria-label="Kapat"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h3 className="font-display text-xl font-black text-purple-300 flex items-center gap-2">
+              <UploadCloud className="h-5 w-5" />
+              ONLİNE BÖLÜM YÜKLE
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Kendi tasarladığın bölümü yükle, diğer oyuncular arayıp oynayabilsin!
+            </p>
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                  Oyuncu Adın (Yapımcı)
+                </label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="Örn: zekai19"
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] px-3.5 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setUploadTab('saved')}
+                  className={`rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
+                    uploadTab === 'saved'
+                      ? 'border-purple-400 bg-purple-500/20 text-purple-100'
+                      : 'border-white/10 bg-white/5 text-slate-400'
+                  }`}
+                >
+                  Kayıtlı Bölümlerim ({customLevels.length})
+                </button>
+                <button
+                  onClick={() => setUploadTab('json')}
+                  className={`rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
+                    uploadTab === 'json'
+                      ? 'border-purple-400 bg-purple-500/20 text-purple-100'
+                      : 'border-white/10 bg-white/5 text-slate-400'
+                  }`}
+                >
+                  JSON ile Yükle
+                </button>
+              </div>
+
+              {uploadTab === 'saved' ? (
+                customLevels.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">
+                    Kayıtlı özel bölümün yok. Önce <strong>Level Editor</strong> ile bölüm yapıp kaydet veya JSON ile yükle.
+                  </div>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+                    {customLevels.map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        onClick={() => setSelectedCustomId(lvl.id)}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                          selectedCustomId === lvl.id
+                            ? 'border-purple-400 bg-purple-500/20 text-white'
+                            : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/10'
+                        }`}
+                      >
+                        <div>
+                          <div className="font-display text-xs font-bold">{lvl.name}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {lvl.difficulty} · {lvl.bpm} BPM · {lvl.obstacles.length} nesne
+                          </div>
+                        </div>
+                        {selectedCustomId === lvl.id && (
+                          <span className="text-[10px] font-bold text-purple-300">SEÇİLİ</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )
+              ) : (
+                <textarea
+                  rows={5}
+                  value={jsonInput}
+                  onChange={(e) => setJsonInput(e.target.value)}
+                  placeholder='{"name": "Benim Bölümüm", "bpm": 140, ...}'
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] p-3 font-mono text-xs text-slate-200 focus:border-purple-400 focus:outline-none"
+                />
+              )}
+
+              {uploadError && (
+                <div className="rounded-xl border border-red-500/50 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                  {uploadError}
+                </div>
+              )}
+
+              <button
+                onClick={handlePublish}
+                disabled={uploading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 py-3 font-display text-sm font-black text-white hover:brightness-110 disabled:opacity-50 transition cursor-pointer"
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    YÜKLENİYOR...
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="h-4 w-4" />
+                    ONLİNE YAYINLA
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

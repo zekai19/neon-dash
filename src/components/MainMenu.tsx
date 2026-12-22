@@ -1,4 +1,4 @@
-import { Copy, Palette, Play, Sparkles, Volume2, VolumeX, Wrench, Zap } from 'lucide-react';
+import { Copy, Globe, Palette, Play, Sparkles, Volume2, VolumeX, Wrench, Zap } from 'lucide-react';
 import type { LevelData, PlayerCustomization } from '../types/game';
 import { CubePreview } from './CubePreview';
 
@@ -13,6 +13,7 @@ interface MainMenuProps {
   onCloneToEditor: (level: LevelData) => void;
   onOpenCustomize: () => void;
   onOpenEditor: () => void;
+  onOpenCommunity: () => void;
 }
 
 const MODE_BADGES = [
@@ -43,6 +44,7 @@ export function MainMenu({
   onCloneToEditor,
   onOpenCustomize,
   onOpenEditor,
+  onOpenCommunity,
 }: MainMenuProps) {
   return (
     <div className="relative h-screen w-full overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#050821] via-[#120933] to-[#1e0728]">
@@ -121,6 +123,14 @@ export function MainMenu({
           >
             <Wrench className="h-5 w-5" />
             LEVEL EDITOR
+          </button>
+
+          <button
+            onClick={onOpenCommunity}
+            className="flex items-center gap-2.5 rounded-2xl border border-purple-400/50 bg-purple-500/20 px-6 py-3.5 font-display text-sm font-bold tracking-wider text-purple-100 shadow-lg shadow-purple-500/20 hover:bg-purple-500/35 hover:scale-105 active:scale-95 transition cursor-pointer"
+          >
+            <Globe className="h-5 w-5 text-purple-300" />
+            ONLİNE BÖLÜMLER
           </button>
         </div>
 
