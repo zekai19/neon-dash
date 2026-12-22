@@ -13,6 +13,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   UploadCloud,
   User,
   X,
@@ -26,8 +27,48 @@ import {
   publishCommunityLevel,
   recordCommunityPlay,
 } from '../storage/communityLevels';
-import type { CommunityLevel, LevelData, MusicTheme } from '../types/game';
-import { validateLevelJson } from '../utils/levelSchema';
+import type { CommunityLevel, LevelData, LevelRating, MusicTheme } from '../types/game';
+import { computeLevelRating, validateLevelJson } from '../utils/levelSchema';
+
+const RATING_META: Record<
+  LevelRating,
+  { label: string; badge: string; cardBorder: string }
+> = {
+  mythic: {
+    label: '✦ MYTHIC',
+    badge:
+      'border-cyan-300/80 bg-gradient-to-r from-cyan-500/30 via-fuchsia-500/30 to-amber-400/30 text-cyan-100 shadow-[0_0_14px_rgba(0,240,255,0.65)]',
+    cardBorder:
+      'border-cyan-400/60 bg-gradient-to-b from-[#081a33]/95 via-[#1a0936]/95 to-[#0b0d24]/95 hover:border-cyan-300 shadow-[0_0_20px_rgba(0,240,255,0.18)]',
+  },
+  legendary: {
+    label: '★ LEGENDARY',
+    badge:
+      'border-amber-300/80 bg-amber-500/25 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.55)]',
+    cardBorder:
+      'border-amber-400/55 bg-gradient-to-b from-[#241606]/95 to-[#0d0a1f]/95 hover:border-amber-300',
+  },
+  epic: {
+    label: '◆ EPIC',
+    badge:
+      'border-orange-400/70 bg-orange-500/20 text-orange-200 shadow-[0_0_10px_rgba(251,146,60,0.45)]',
+    cardBorder:
+      'border-orange-400/45 bg-gradient-to-b from-[#210d09]/95 to-[#0d0c24]/95 hover:border-orange-300',
+  },
+  siradan: {
+    label: 'SIRADAN',
+    badge: 'border-slate-500/40 bg-slate-500/15 text-slate-300',
+    cardBorder: 'border-white/15 bg-[#0c0e29]/90 hover:border-purple-400/55',
+  },
+};
+
+const RATING_OPTIONS: { id: 'all' | LevelRating; label: string }[] = [
+  { id: 'all', label: 'Filtresiz' },
+  { id: 'siradan', label: 'Sıradan' },
+  { id: 'epic', label: 'Epic' },
+  { id: 'legendary', label: 'Legendary' },
+  { id: 'mythic', label: 'Mythic' },
+];
 
 const LENGTH_OPTIONS: { id: LengthFilter; label: string; hint: string }[] = [
   { id: 'all', label: 'Tümü', hint: '' },
@@ -104,6 +145,7 @@ export function CommunityLevels({
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
   const [lengthFilter, setLengthFilter] = useState<LengthFilter>('all');
   const [musicFilter, setMusicFilter] = useState<'all' | MusicTheme>('all');
+  const [ratingFilter, setRatingFilter] = useState<'all' | LevelRating>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'likes' | 'plays'>('newest');
   const [likedIds, setLikedIds] = useState<Set<string>>(() => getLikedLevelIds());
 
@@ -111,6 +153,7 @@ export function CommunityLevels({
     (difficultyFilter !== 'all' ? 1 : 0) +
     (lengthFilter !== 'all' ? 1 : 0) +
     (musicFilter !== 'all' ? 1 : 0) +
+    (ratingFilter !== 'all' ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0);
 
   const resetAllFilters = () => {
@@ -119,6 +162,7 @@ export function CommunityLevels({
     setDifficultyFilter('all');
     setLengthFilter('all');
     setMusicFilter('all');
+    setRatingFilter('all');
     setSortBy('newest');
   };
 
@@ -151,12 +195,13 @@ export function CommunityLevels({
       difficulty: activeTab === 'search' ? difficultyFilter : 'all',
       length: activeTab === 'search' ? lengthFilter : 'all',
       music: activeTab === 'search' ? musicFilter : 'all',
+      rating: activeTab === 'search' ? ratingFilter : 'all',
       sort: sortBy,
     });
     setLevels(res.levels);
     setOfflineMode(res.offline);
     setLoading(false);
-  }, [activeTab, debouncedQuery, difficultyFilter, lengthFilter, musicFilter, sortBy]);
+  }, [activeTab, debouncedQuery, difficultyFilter, lengthFilter, musicFilter, ratingFilter, sortBy]);
 
   useEffect(() => {
     loadLevels();
@@ -335,15 +380,17 @@ export function CommunityLevels({
                   <Filter className="h-4 w-4" />
                   Özel Online Bölüm Arama
                 </div>
-                {activeFilterCount > 0 && (
-                  <button
-                    onClick={resetAllFilters}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Filtreleri Sıfırla
-                  </button>
-                )}
+                <button
+                  onClick={resetAllFilters}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    activeFilterCount === 0
+                      ? 'border-cyan-400/60 bg-cyan-400/20 text-cyan-200'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Filtresiz
+                </button>
               </div>
 
               {/* Text Search Input */}
@@ -367,8 +414,39 @@ export function CommunityLevels({
                 )}
               </div>
 
-              {/* Filter Rows: Difficulty, Length, Music */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+              {/* Filter Rows: Rating, Difficulty, Length, Music */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                {/* Quality / Rating Filters */}
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-widest text-slate-400">
+                    <Sparkles className="h-3 w-3 text-cyan-300" />
+                    Bölüm Derecesi Filtresi
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {RATING_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        onClick={() => setRatingFilter(opt.id)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          ratingFilter === opt.id
+                            ? opt.id === 'mythic'
+                              ? 'border-cyan-300 bg-gradient-to-r from-cyan-500/35 to-fuchsia-500/35 text-cyan-100'
+                              : opt.id === 'legendary'
+                                ? 'border-amber-300 bg-amber-500/30 text-amber-100'
+                                : opt.id === 'epic'
+                                  ? 'border-orange-400 bg-orange-500/25 text-orange-100'
+                                  : opt.id === 'siradan'
+                                    ? 'border-slate-300 bg-slate-500/30 text-white'
+                                    : 'border-cyan-400 bg-cyan-400/25 text-cyan-100'
+                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Difficulty Filters */}
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
                   <div className="mb-2 text-[10px] font-display font-bold uppercase tracking-widest text-slate-400">
@@ -387,7 +465,7 @@ export function CommunityLevels({
                             : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
                         }`}
                       >
-                        {d === 'all' ? 'Tümü' : d}
+                        {d === 'all' ? 'Filtresiz' : d}
                       </button>
                     ))}
                   </div>
@@ -410,7 +488,7 @@ export function CommunityLevels({
                             : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
                         }`}
                       >
-                        {opt.label}
+                        {opt.id === 'all' ? 'Filtresiz' : opt.label}
                         {opt.hint && (
                           <span className="ml-1 text-[9px] opacity-70">({opt.hint})</span>
                         )}
@@ -436,7 +514,7 @@ export function CommunityLevels({
                             : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
                         }`}
                       >
-                        {m.label}
+                        {m.id === 'all' ? 'Filtresiz' : m.label}
                       </button>
                     ))}
                   </div>
@@ -496,28 +574,33 @@ export function CommunityLevels({
               {levels.map((item) => {
                 const lvl = item.level;
                 const liked = likedIds.has(item.id);
+                const rating = item.rating ?? computeLevelRating(lvl);
+                const ratingUi = RATING_META[rating];
                 return (
                   <div
                     key={item.id}
-                    className={`flex flex-col justify-between rounded-2xl border p-5 backdrop-blur transition ${
-                      lvl.difficulty === 'Extreme'
-                        ? 'border-red-500/45 bg-gradient-to-b from-[#210612]/95 to-[#0d0517]/95 hover:border-red-400'
-                        : 'border-purple-400/25 bg-[#0c0e29]/90 hover:border-purple-400/60'
-                    }`}
+                    className={`flex flex-col justify-between rounded-2xl border p-5 backdrop-blur transition ${ratingUi.cardBorder}`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300 truncate max-w-[140px]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300 truncate max-w-[120px]">
                           <User className="h-3 w-3 shrink-0" />
                           {item.author}
                         </span>
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                            DIFFICULTY_STYLES[lvl.difficulty] ?? DIFFICULTY_STYLES.Orta
-                          }`}
-                        >
-                          {lvl.difficulty}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 font-display text-[9px] font-black tracking-wider ${ratingUi.badge}`}
+                          >
+                            {ratingUi.label}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                              DIFFICULTY_STYLES[lvl.difficulty] ?? DIFFICULTY_STYLES.Orta
+                            }`}
+                          >
+                            {lvl.difficulty}
+                          </span>
+                        </div>
                       </div>
 
                       <h3 className="mt-2 font-display text-lg font-bold text-white truncate">
