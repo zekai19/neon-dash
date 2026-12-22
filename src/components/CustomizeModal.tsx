@@ -31,6 +31,9 @@ const PATTERNS: { id: CubePattern; label: string }[] = [
   { id: 'cyber', label: 'Siber' },
   { id: 'eye', label: 'Göz' },
   { id: 'star', label: 'Yıldız' },
+  { id: 'smiley', label: 'Gülen Yüz' },
+  { id: 'bot_eyes', label: '2 Gözlü Robot' },
+  { id: 'tnt', label: 'TNT' },
 ];
 
 interface CustomizeModalProps {

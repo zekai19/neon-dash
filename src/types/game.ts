@@ -128,7 +128,16 @@ export interface CommunityLevel {
   level: LevelData;
 }
 
-export type CubePattern = 'classic' | 'core' | 'cross' | 'cyber' | 'eye' | 'star';
+export type CubePattern =
+  | 'classic'
+  | 'core'
+  | 'cross'
+  | 'cyber'
+  | 'eye'
+  | 'star'
+  | 'smiley'
+  | 'bot_eyes'
+  | 'tnt';
 
 export interface PlayerCustomization {
   primaryColor: string;

@@ -162,6 +162,67 @@ export function drawCubeIcon(
       ctx.fill();
       break;
     }
+    case 'smiley': {
+      // Dark inner face plate
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-half * 0.72, -half * 0.72, size * 0.72, size * 0.72);
+      // Two bright smiling eyes
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.beginPath();
+      ctx.arc(-size * 0.16, -size * 0.11, size * 0.085, 0, Math.PI * 2);
+      ctx.arc(size * 0.16, -size * 0.11, size * 0.085, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-size * 0.18, -size * 0.13, size * 0.03, 0, Math.PI * 2);
+      ctx.arc(size * 0.14, -size * 0.13, size * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+      // Big cheerful smile
+      ctx.strokeStyle = custom.secondaryColor;
+      ctx.lineWidth = Math.max(2, size * 0.075);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, size * 0.02, size * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      break;
+    }
+    case 'bot_eyes': {
+      // Sleek dark visor panel (only 2 glowing eyes, no mouth)
+      ctx.fillStyle = '#090b18';
+      ctx.fillRect(-half * 0.76, -size * 0.24, size * 0.76, size * 0.42);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-half * 0.76, -size * 0.24, size * 0.76, size * 0.42);
+      // Two glowing rectangular robot eyes
+      ctx.fillStyle = custom.secondaryColor;
+      ctx.fillRect(-size * 0.27, -size * 0.14, size * 0.2, size * 0.22);
+      ctx.fillRect(size * 0.07, -size * 0.14, size * 0.2, size * 0.22);
+      // Bright inner pupils/highlights
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-size * 0.22, -size * 0.09, size * 0.08, size * 0.08);
+      ctx.fillRect(size * 0.12, -size * 0.09, size * 0.08, size * 0.08);
+      break;
+    }
+    case 'tnt': {
+      // Classic TNT dynamite block look
+      ctx.fillStyle = '#d91e2b';
+      ctx.fillRect(-half + 2, -half + 2, size - 4, size - 4);
+      // Subtle vertical dynamite stick dividers
+      ctx.fillStyle = '#99111b';
+      ctx.fillRect(-size * 0.18, -half + 2, size * 0.05, size - 4);
+      ctx.fillRect(size * 0.13, -half + 2, size * 0.05, size - 4);
+      // Crisp white middle label strip
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-half + 2, -size * 0.19, size - 4, size * 0.38);
+      // Bold TNT text
+      ctx.fillStyle = '#090b18';
+      ctx.font = `900 ${Math.max(8, Math.round(size * 0.29))}px Orbitron, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TNT', 0, size * 0.01);
+      ctx.textBaseline = 'alphabetic';
+      break;
+    }
   }
 
   // Crisp bright outline
