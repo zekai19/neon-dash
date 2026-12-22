@@ -60,9 +60,13 @@ function writeLocalFallback(items: CommunityLevel[]): void {
   }
 }
 
+export type LengthFilter = 'all' | 'short' | 'medium' | 'long' | 'xl';
+
 export interface FetchCommunityParams {
   q?: string;
   difficulty?: string;
+  length?: LengthFilter;
+  music?: string;
   sort?: 'newest' | 'likes' | 'plays';
 }
 
@@ -72,6 +76,8 @@ export async function fetchCommunityLevels(
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);
   if (params.difficulty && params.difficulty !== 'all') qs.set('difficulty', params.difficulty);
+  if (params.length && params.length !== 'all') qs.set('length', params.length);
+  if (params.music && params.music !== 'all') qs.set('music', params.music);
   if (params.sort) qs.set('sort', params.sort);
 
   try {
@@ -89,6 +95,19 @@ export async function fetchCommunityLevels(
     const q = (params.q ?? '').trim().toLowerCase();
     if (params.difficulty && params.difficulty !== 'all') {
       items = items.filter((i) => i.level.difficulty === params.difficulty);
+    }
+    if (params.length && params.length !== 'all') {
+      items = items.filter((i) => {
+        const len = i.level.length ?? 0;
+        if (params.length === 'short') return len < 150;
+        if (params.length === 'medium') return len >= 150 && len <= 350;
+        if (params.length === 'long') return len > 350 && len <= 700;
+        if (params.length === 'xl') return len > 700;
+        return true;
+      });
+    }
+    if (params.music && params.music !== 'all') {
+      items = items.filter((i) => i.level.musicTheme === params.music);
     }
     if (q) {
       items = items.filter((i) =>

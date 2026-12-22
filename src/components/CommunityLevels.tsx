@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Clock,
   Copy,
   Diamond,
+  Filter,
   Globe,
   Heart,
   Loader2,
   Music,
   Play,
   RefreshCw,
+  RotateCcw,
   Search,
   UploadCloud,
   User,
@@ -18,12 +21,52 @@ import {
   fetchCommunityLevels,
   getLikedLevelIds,
   getSavedAuthorName,
+  type LengthFilter,
   likeCommunityLevel,
   publishCommunityLevel,
   recordCommunityPlay,
 } from '../storage/communityLevels';
-import type { CommunityLevel, LevelData } from '../types/game';
+import type { CommunityLevel, LevelData, MusicTheme } from '../types/game';
 import { validateLevelJson } from '../utils/levelSchema';
+
+const LENGTH_OPTIONS: { id: LengthFilter; label: string; hint: string }[] = [
+  { id: 'all', label: 'Tümü', hint: '' },
+  { id: 'short', label: 'Kısa', hint: '<150' },
+  { id: 'medium', label: 'Orta', hint: '150-350' },
+  { id: 'long', label: 'Uzun', hint: '351-700' },
+  { id: 'xl', label: 'XL', hint: '700+' },
+];
+
+const MUSIC_OPTIONS: { id: 'all' | MusicTheme; label: string }[] = [
+  { id: 'all', label: 'Tüm Müzikler' },
+  { id: 'synthwave', label: 'Synthwave' },
+  { id: 'cyberpunk', label: 'Cyberpunk' },
+  { id: 'hyperspace', label: 'Hyperspace' },
+  { id: 'every_end', label: 'Every End' },
+  { id: 'code_red', label: 'Code Red' },
+];
+
+function getLengthLabel(len: number): string {
+  if (len < 150) return 'Kısa';
+  if (len <= 350) return 'Orta';
+  if (len <= 700) return 'Uzun';
+  return 'XL';
+}
+
+function getMusicLabel(theme: MusicTheme): string {
+  switch (theme) {
+    case 'synthwave':
+      return 'Synthwave';
+    case 'cyberpunk':
+      return 'Cyberpunk';
+    case 'hyperspace':
+      return 'Hyperspace';
+    case 'every_end':
+      return 'Every End';
+    case 'code_red':
+      return 'Code Red';
+  }
+}
 
 interface CommunityLevelsProps {
   customLevels: LevelData[];
@@ -52,12 +95,32 @@ export function CommunityLevels({
   const [loading, setLoading] = useState(true);
   const [offlineMode, setOfflineMode] = useState(false);
 
+  // View tab: Browse vs Dedicated Search
+  const [activeTab, setActiveTab] = useState<'browse' | 'search'>('browse');
+
   // Search, filter, sort
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('all');
+  const [lengthFilter, setLengthFilter] = useState<LengthFilter>('all');
+  const [musicFilter, setMusicFilter] = useState<'all' | MusicTheme>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'likes' | 'plays'>('newest');
   const [likedIds, setLikedIds] = useState<Set<string>>(() => getLikedLevelIds());
+
+  const activeFilterCount =
+    (difficultyFilter !== 'all' ? 1 : 0) +
+    (lengthFilter !== 'all' ? 1 : 0) +
+    (musicFilter !== 'all' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0);
+
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setDebouncedQuery('');
+    setDifficultyFilter('all');
+    setLengthFilter('all');
+    setMusicFilter('all');
+    setSortBy('newest');
+  };
 
   // Upload modal state
   const [showUpload, setShowUpload] = useState(false);
@@ -84,14 +147,16 @@ export function CommunityLevels({
   const loadLevels = useCallback(async () => {
     setLoading(true);
     const res = await fetchCommunityLevels({
-      q: debouncedQuery,
-      difficulty: difficultyFilter,
+      q: activeTab === 'search' ? debouncedQuery : '',
+      difficulty: activeTab === 'search' ? difficultyFilter : 'all',
+      length: activeTab === 'search' ? lengthFilter : 'all',
+      music: activeTab === 'search' ? musicFilter : 'all',
       sort: sortBy,
     });
     setLevels(res.levels);
     setOfflineMode(res.offline);
     setLoading(false);
-  }, [debouncedQuery, difficultyFilter, sortBy]);
+  }, [activeTab, debouncedQuery, difficultyFilter, lengthFilter, musicFilter, sortBy]);
 
   useEffect(() => {
     loadLevels();
@@ -206,17 +271,90 @@ export function CommunityLevels({
             </button>
           </div>
 
-          {/* Search + Filters Bar */}
-          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-white/15 bg-[#0a0f2a]/85 p-4 backdrop-blur">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          {/* Mode Tabs: Keşfet vs Özel Ara */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-2xl border border-white/15 bg-[#0a0f2a]/90 p-1">
+              <button
+                onClick={() => setActiveTab('browse')}
+                className={`flex items-center gap-2 rounded-xl px-5 py-2 font-display text-xs font-bold tracking-wider transition cursor-pointer ${
+                  activeTab === 'browse'
+                    ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Globe className="h-4 w-4" />
+                KEŞFET
+              </button>
+              <button
+                onClick={() => setActiveTab('search')}
+                className={`flex items-center gap-2 rounded-xl px-5 py-2 font-display text-xs font-bold tracking-wider transition cursor-pointer ${
+                  activeTab === 'search'
+                    ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Search className="h-4 w-4" />
+                ÖZEL ARA
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-black/30 px-1.5 py-0.5 text-[10px]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {(['newest', 'likes', 'plays'] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setSortBy(s)}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                    sortBy === s
+                      ? 'border-cyan-400/60 bg-cyan-400/20 text-cyan-200'
+                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {s === 'newest' ? 'En Yeni' : s === 'likes' ? 'En Beğenilen' : 'En Çok Oynanan'}
+                </button>
+              ))}
+              <button
+                onClick={loadLevels}
+                className="rounded-lg border border-white/15 bg-white/5 p-2 text-slate-300 hover:bg-white/10 transition cursor-pointer"
+                title="Yenile"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Dedicated Advanced Search Panel */}
+          {activeTab === 'search' && (
+            <div className="mb-6 space-y-4 rounded-2xl border border-cyan-400/35 bg-[#090e29]/95 p-5 shadow-xl backdrop-blur">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-widest text-cyan-300">
+                  <Filter className="h-4 w-4" />
+                  Özel Online Bölüm Arama
+                </div>
+                {activeFilterCount > 0 && (
+                  <button
+                    onClick={resetAllFilters}
+                    className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Filtreleri Sıfırla
+                  </button>
+                )}
+              </div>
+
+              {/* Text Search Input */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Bölüm adı, yapımcı veya ID ara..."
-                  className="w-full rounded-xl border border-white/15 bg-[#050819] py-2.5 pl-10 pr-9 text-sm text-white placeholder-slate-500 focus:border-purple-400 focus:outline-none"
+                  placeholder="Bölüm adı, yapımcı adı, açıklama veya ID yaz..."
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] py-2.5 pl-10 pr-9 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -229,50 +367,96 @@ export function CommunityLevels({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                {(['newest', 'likes', 'plays'] as const).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSortBy(s)}
-                    className={`rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                      sortBy === s
-                        ? 'border-cyan-400/60 bg-cyan-400/20 text-cyan-200'
-                        : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {s === 'newest' ? 'En Yeni' : s === 'likes' ? 'En Beğenilen' : 'En Çok Oynanan'}
-                  </button>
-                ))}
+              {/* Filter Rows: Difficulty, Length, Music */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                {/* Difficulty Filters */}
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="mb-2 text-[10px] font-display font-bold uppercase tracking-widest text-slate-400">
+                    Zorluk Filtresi
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['all', 'Kolay', 'Orta', 'Zor', 'Extreme'] as const).map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => setDifficultyFilter(d)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          difficultyFilter === d
+                            ? d === 'Extreme'
+                              ? 'border-red-500 bg-red-600/30 text-red-200'
+                              : 'border-purple-400 bg-purple-500/25 text-purple-100'
+                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {d === 'all' ? 'Tümü' : d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Length Filters */}
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-widest text-slate-400">
+                    <Clock className="h-3 w-3 text-emerald-400" />
+                    Uzunluk Filtresi
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LENGTH_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        onClick={() => setLengthFilter(opt.id)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          lengthFilter === opt.id
+                            ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
+                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                        {opt.hint && (
+                          <span className="ml-1 text-[9px] opacity-70">({opt.hint})</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Music Filters */}
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-widest text-slate-400">
+                    <Music className="h-3 w-3 text-pink-400" />
+                    Müzik Filtresi
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MUSIC_OPTIONS.map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => setMusicFilter(m.id)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          musicFilter === m.id
+                            ? 'border-pink-400 bg-pink-500/25 text-pink-100'
+                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-white/10">
+                <span>
+                  <strong className="text-cyan-300">{levels.length}</strong> eşleşen bölüm bulundu
+                </span>
                 <button
                   onClick={loadLevels}
-                  className="rounded-lg border border-white/15 bg-white/5 p-2 text-slate-300 hover:bg-white/10 transition cursor-pointer"
-                  title="Yenile"
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-4 py-1.5 font-display text-[11px] font-black text-slate-950 hover:brightness-110 transition cursor-pointer"
                 >
-                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                  <Search className="h-3.5 w-3.5" />
+                  ARA
                 </button>
               </div>
             </div>
-
-            {/* Difficulty Filter Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['all', 'Kolay', 'Orta', 'Zor', 'Extreme'] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setDifficultyFilter(d)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    difficultyFilter === d
-                      ? 'border-purple-400 bg-purple-500/25 text-purple-100'
-                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {d === 'all' ? 'Tüm Zorluklar' : d}
-                </button>
-              ))}
-              <span className="ml-auto text-xs text-slate-400">
-                {levels.length} bölüm listeleniyor
-              </span>
-            </div>
-          </div>
+          )}
 
           {/* Results Grid */}
           {loading ? (
@@ -343,21 +527,25 @@ export function CommunityLevels({
                         {lvl.subtitle}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1">
-                          <Music className="h-3 w-3 text-cyan-400" />
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-pink-500/15 border border-pink-400/25 px-2 py-0.5 text-pink-200">
+                          <Music className="h-3 w-3 text-pink-400" />
+                          {getMusicLabel(lvl.musicTheme)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 text-emerald-200">
+                          <Clock className="h-3 w-3 text-emerald-400" />
+                          {getLengthLabel(lvl.length)} ({lvl.length})
+                        </span>
+                        <span className="rounded-lg bg-white/5 px-2 py-0.5">
                           {lvl.bpm} BPM
                         </span>
-                        <span className="rounded-lg bg-white/5 px-2 py-1">
-                          {lvl.obstacles.length} nesne
-                        </span>
-                        <span className="rounded-lg bg-white/5 px-2 py-1 text-slate-400">
+                        <span className="rounded-lg bg-white/5 px-2 py-0.5 text-slate-400">
                           ▶ {item.plays ?? 0}
                         </span>
                         <button
                           onClick={() => handleLike(item)}
                           disabled={liked}
-                          className={`ml-auto inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          className={`ml-auto inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-bold transition ${
                             liked
                               ? 'border-pink-400/50 bg-pink-500/25 text-pink-200 cursor-default'
                               : 'border-white/15 bg-white/5 text-slate-300 hover:border-pink-400/50 hover:text-pink-200 cursor-pointer'

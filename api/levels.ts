@@ -55,12 +55,29 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
     const difficulty = url.searchParams.get('difficulty') ?? 'all';
+    const lengthFilter = url.searchParams.get('length') ?? 'all';
+    const musicFilter = url.searchParams.get('music') ?? 'all';
     const sort = url.searchParams.get('sort') ?? 'newest';
 
     let items = await fetchAllLevels();
 
     if (difficulty && difficulty !== 'all') {
       items = items.filter((item) => item.level.difficulty === difficulty);
+    }
+
+    if (lengthFilter && lengthFilter !== 'all') {
+      items = items.filter((item) => {
+        const len = item.level.length ?? 0;
+        if (lengthFilter === 'short') return len < 150;
+        if (lengthFilter === 'medium') return len >= 150 && len <= 350;
+        if (lengthFilter === 'long') return len > 350 && len <= 700;
+        if (lengthFilter === 'xl') return len > 700;
+        return true;
+      });
+    }
+
+    if (musicFilter && musicFilter !== 'all') {
+      items = items.filter((item) => item.level.musicTheme === musicFilter);
     }
 
     if (q) {
