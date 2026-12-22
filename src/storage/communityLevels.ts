@@ -1,4 +1,5 @@
-import type { CommunityLevel, LevelData } from '../types/game';
+import type { CommunityLevel, LevelData, LevelRating } from '../types/game';
+import { computeLevelRating } from '../utils/levelSchema';
 
 const LIKED_KEY = 'neon_dash_liked_community_v1';
 const LOCAL_FALLBACK_KEY = 'neon_dash_community_fallback_v1';
@@ -67,6 +68,7 @@ export interface FetchCommunityParams {
   difficulty?: string;
   length?: LengthFilter;
   music?: string;
+  rating?: 'all' | LevelRating;
   sort?: 'newest' | 'likes' | 'plays';
 }
 
@@ -78,6 +80,7 @@ export async function fetchCommunityLevels(
   if (params.difficulty && params.difficulty !== 'all') qs.set('difficulty', params.difficulty);
   if (params.length && params.length !== 'all') qs.set('length', params.length);
   if (params.music && params.music !== 'all') qs.set('music', params.music);
+  if (params.rating && params.rating !== 'all') qs.set('rating', params.rating);
   if (params.sort) qs.set('sort', params.sort);
 
   try {
@@ -88,13 +91,23 @@ export async function fetchCommunityLevels(
     }
     const data = (await res.json()) as { ok: boolean; levels?: CommunityLevel[] };
     if (!data.ok || !Array.isArray(data.levels)) throw new Error('Invalid response');
-    return { levels: data.levels, offline: false };
+    const hydrated = data.levels.map((item) => ({
+      ...item,
+      rating: item.rating ?? computeLevelRating(item.level),
+    }));
+    return { levels: hydrated, offline: false };
   } catch {
     // Local dev fallback
-    let items = readLocalFallback();
+    let items = readLocalFallback().map((item) => ({
+      ...item,
+      rating: item.rating ?? computeLevelRating(item.level),
+    }));
     const q = (params.q ?? '').trim().toLowerCase();
     if (params.difficulty && params.difficulty !== 'all') {
       items = items.filter((i) => i.level.difficulty === params.difficulty);
+    }
+    if (params.rating && params.rating !== 'all') {
+      items = items.filter((i) => i.rating === params.rating);
     }
     if (params.length && params.length !== 'all') {
       items = items.filter((i) => {
@@ -152,6 +165,7 @@ export async function publishCommunityLevel(
       createdAt: new Date().toISOString(),
       plays: 0,
       likes: 0,
+      rating: computeLevelRating(level),
       level: { ...level, id, isCustom: true },
     };
     const all = [item, ...readLocalFallback()];

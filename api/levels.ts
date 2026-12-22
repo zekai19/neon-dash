@@ -2,12 +2,15 @@ import { list, put } from '@vercel/blob';
 
 const PREFIX = 'community-levels/';
 
+type LevelRating = 'siradan' | 'epic' | 'legendary' | 'mythic';
+
 interface StoredCommunityLevel {
   id: string;
   author: string;
   createdAt: string;
   plays: number;
   likes: number;
+  rating?: LevelRating;
   level: {
     id: string;
     name: string;
@@ -19,9 +22,36 @@ interface StoredCommunityLevel {
     startMode?: string;
     musicTheme: string;
     colorStops: unknown[];
-    obstacles: unknown[];
+    obstacles: { type?: string }[];
     isCustom?: boolean;
   };
+}
+
+function computeRating(obstacles: { type?: string }[] = []): LevelRating {
+  let hasRandom = false;
+  let hasMove = false;
+  let hasDual = false;
+  let hasPortal = false;
+  let hasSlope = false;
+  const uniqueTypes = new Set<string>();
+
+  for (const o of obstacles) {
+    const t = typeof o?.type === 'string' ? o.type : '';
+    if (!t) continue;
+    uniqueTypes.add(t);
+    if (t === 'trigger_random') hasRandom = true;
+    else if (t === 'trigger_move') hasMove = true;
+    else if (t === 'portal_dual') {
+      hasDual = true;
+      hasPortal = true;
+    } else if (t.startsWith('portal_')) hasPortal = true;
+    else if (t.startsWith('slope_')) hasSlope = true;
+  }
+
+  if (hasRandom && hasMove) return 'mythic';
+  if ((hasMove || hasRandom) && (uniqueTypes.size >= 6 || hasDual || hasSlope)) return 'legendary';
+  if (hasMove || hasRandom || (hasPortal && (hasSlope || uniqueTypes.size >= 5))) return 'epic';
+  return 'siradan';
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -57,12 +87,20 @@ export async function GET(request: Request): Promise<Response> {
     const difficulty = url.searchParams.get('difficulty') ?? 'all';
     const lengthFilter = url.searchParams.get('length') ?? 'all';
     const musicFilter = url.searchParams.get('music') ?? 'all';
+    const ratingFilter = url.searchParams.get('rating') ?? 'all';
     const sort = url.searchParams.get('sort') ?? 'newest';
 
-    let items = await fetchAllLevels();
+    let items = (await fetchAllLevels()).map((item) => ({
+      ...item,
+      rating: item.rating ?? computeRating(item.level.obstacles),
+    }));
 
     if (difficulty && difficulty !== 'all') {
       items = items.filter((item) => item.level.difficulty === difficulty);
+    }
+
+    if (ratingFilter && ratingFilter !== 'all') {
+      items = items.filter((item) => item.rating === ratingFilter);
     }
 
     if (lengthFilter && lengthFilter !== 'all') {
@@ -178,6 +216,7 @@ export async function POST(request: Request): Promise<Response> {
       createdAt: new Date().toISOString(),
       plays: 0,
       likes: 0,
+      rating: computeRating(cleanLevel.obstacles),
       level: cleanLevel,
     };
 

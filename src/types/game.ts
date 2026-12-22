@@ -116,12 +116,15 @@ export interface LevelData {
   isCustom?: boolean;
 }
 
+export type LevelRating = 'siradan' | 'epic' | 'legendary' | 'mythic';
+
 export interface CommunityLevel {
   id: string;
   author: string;
   createdAt: string;
   plays: number;
   likes: number;
+  rating?: LevelRating;
   level: LevelData;
 }
 

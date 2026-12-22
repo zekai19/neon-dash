@@ -1,4 +1,37 @@
-import type { ColorStop, LevelData, LevelObject, ObstacleType } from '../types/game';
+import type { ColorStop, LevelData, LevelObject, LevelRating, ObstacleType } from '../types/game';
+
+/**
+ * Computes Geometry Dash-style quality tier for a level:
+ * - mythic: has both Random Event trigger & Move Trigger
+ * - legendary: has Move or Random trigger with rich variety (6+ types, dual, or slopes)
+ * - epic: has Move/Random trigger, or portals + slopes/5+ object types
+ * - siradan: plain difficulty-only level without special trigger/gimmick richness
+ */
+export function computeLevelRating(level: Pick<LevelData, 'obstacles'>): LevelRating {
+  const obs = level.obstacles ?? [];
+  let hasRandom = false;
+  let hasMove = false;
+  let hasDual = false;
+  let hasPortal = false;
+  let hasSlope = false;
+  const uniqueTypes = new Set<string>();
+
+  for (const o of obs) {
+    uniqueTypes.add(o.type);
+    if (o.type === 'trigger_random') hasRandom = true;
+    else if (o.type === 'trigger_move') hasMove = true;
+    else if (o.type === 'portal_dual') {
+      hasDual = true;
+      hasPortal = true;
+    } else if (o.type.startsWith('portal_')) hasPortal = true;
+    else if (o.type.startsWith('slope_')) hasSlope = true;
+  }
+
+  if (hasRandom && hasMove) return 'mythic';
+  if ((hasMove || hasRandom) && (uniqueTypes.size >= 6 || hasDual || hasSlope)) return 'legendary';
+  if (hasMove || hasRandom || (hasPortal && (hasSlope || uniqueTypes.size >= 5))) return 'epic';
+  return 'siradan';
+}
 
 export interface ThemePreset {
   id: string;
