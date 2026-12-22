@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   Clock,
   Copy,
+  Crown,
   Diamond,
   Filter,
   Globe,
   Heart,
   Loader2,
+  LogOut,
   Music,
   Play,
   RefreshCw,
@@ -19,16 +21,21 @@ import {
   X,
 } from 'lucide-react';
 import {
+  type CreatorAuth,
   fetchCommunityLevels,
   getLikedLevelIds,
   getSavedAuthorName,
   type LengthFilter,
   likeCommunityLevel,
+  loadCreatorAuth,
   publishCommunityLevel,
+  rateCommunityLevel,
   recordCommunityPlay,
+  saveCreatorAuth,
+  verifyCreatorLogin,
 } from '../storage/communityLevels';
 import type { CommunityLevel, LevelData, LevelRating, MusicTheme } from '../types/game';
-import { computeLevelRating, validateLevelJson } from '../utils/levelSchema';
+import { validateLevelJson } from '../utils/levelSchema';
 
 const RATING_META: Record<
   LevelRating,
@@ -178,6 +185,51 @@ export function CommunityLevels({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Creator-only (zekai19) rating mode
+  const [creatorAuth, setCreatorAuth] = useState<CreatorAuth | null>(() => loadCreatorAuth());
+  const [showCreatorLogin, setShowCreatorLogin] = useState(false);
+  const [loginUser, setLoginUser] = useState('zekai19');
+  const [loginKey, setLoginKey] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [ratingBusyId, setRatingBusyId] = useState<string | null>(null);
+
+  const handleCreatorLogin = async () => {
+    setLoginError(null);
+    setLoginLoading(true);
+    const res = await verifyCreatorLogin(loginUser, loginKey);
+    setLoginLoading(false);
+    if (!res.ok) {
+      setLoginError(res.error || 'Giriş başarısız.');
+      return;
+    }
+    setCreatorAuth(loadCreatorAuth());
+    setShowCreatorLogin(false);
+    setLoginKey('');
+    flashToast('Yapımcı Modu aktif (zekai19) — artık bölümleri derecelendirebilirsin!');
+  };
+
+  const handleCreatorLogout = () => {
+    saveCreatorAuth(null);
+    setCreatorAuth(null);
+    flashToast('Yapımcı Modundan çıkıldı.');
+  };
+
+  const handleRateLevel = async (item: CommunityLevel, nextRating: LevelRating) => {
+    if (!creatorAuth || ratingBusyId === item.id) return;
+    setRatingBusyId(item.id);
+    const res = await rateCommunityLevel(item.id, nextRating, creatorAuth);
+    setRatingBusyId(null);
+    if (!res.ok) {
+      flashToast(res.error || 'Derecelendirme başarısız.');
+      return;
+    }
+    setLevels((prev) =>
+      prev.map((x) => (x.id === item.id ? { ...x, rating: nextRating } : x))
+    );
+    flashToast(`"${item.level.name}" → ${RATING_META[nextRating].label} olarak işaretlendi!`);
+  };
+
   const flashToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
@@ -302,18 +354,44 @@ export function CommunityLevels({
               </p>
             </div>
 
-            <button
-              onClick={() => {
-                setUploadError(null);
-                setUploadTab(customLevels.length > 0 ? 'saved' : 'json');
-                setSelectedCustomId(customLevels[0]?.id ?? '');
-                setShowUpload(true);
-              }}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 px-5 py-2.5 font-display text-xs font-black tracking-wider text-white shadow-lg shadow-fuchsia-500/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
-            >
-              <UploadCloud className="h-4 w-4" />
-              BÖLÜM YÜKLE
-            </button>
+            <div className="flex items-center gap-2">
+              {creatorAuth ? (
+                <button
+                  onClick={handleCreatorLogout}
+                  className="flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-amber-500/20 px-3.5 py-2.5 font-display text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 transition cursor-pointer"
+                  title="Yapımcı Modundan Çık"
+                >
+                  <Crown className="h-4 w-4 text-amber-300" />
+                  <span>{creatorAuth.username}</span>
+                  <LogOut className="h-3.5 w-3.5 opacity-75" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setLoginError(null);
+                    setShowCreatorLogin(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2.5 font-display text-[11px] font-bold text-amber-200 hover:bg-amber-500/20 transition cursor-pointer"
+                  title="Sadece oyun yapımcısı (zekai19) içindir"
+                >
+                  <Crown className="h-4 w-4 text-amber-300" />
+                  YAPIMCI
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  setUploadError(null);
+                  setUploadTab(customLevels.length > 0 ? 'saved' : 'json');
+                  setSelectedCustomId(customLevels[0]?.id ?? '');
+                  setShowUpload(true);
+                }}
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 px-5 py-2.5 font-display text-xs font-black tracking-wider text-white shadow-lg shadow-fuchsia-500/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
+              >
+                <UploadCloud className="h-4 w-4" />
+                BÖLÜM YÜKLE
+              </button>
+            </div>
           </div>
 
           {/* Mode Tabs: Keşfet vs Özel Ara */}
@@ -574,7 +652,7 @@ export function CommunityLevels({
               {levels.map((item) => {
                 const lvl = item.level;
                 const liked = likedIds.has(item.id);
-                const rating = item.rating ?? computeLevelRating(lvl);
+                const rating = item.rating ?? 'siradan';
                 const ratingUi = RATING_META[rating];
                 return (
                   <div
@@ -665,6 +743,48 @@ export function CommunityLevels({
                         <Copy className="h-3 w-3" />
                         EDİTÖRE KOPYALA
                       </button>
+
+                      {creatorAuth && (
+                        <div className="mt-1 rounded-xl border border-amber-400/35 bg-amber-500/10 p-2">
+                          <div className="mb-1.5 flex items-center justify-between text-[9px] font-display font-bold uppercase tracking-wider text-amber-200">
+                            <span className="flex items-center gap-1">
+                              <Crown className="h-3 w-3 text-amber-300" />
+                              Yapımcı Derecesi
+                            </span>
+                            {ratingBusyId === item.id && (
+                              <Loader2 className="h-3 w-3 animate-spin text-amber-300" />
+                            )}
+                          </div>
+                          <div className="grid grid-cols-4 gap-1">
+                            {(['siradan', 'epic', 'legendary', 'mythic'] as const).map((r) => (
+                              <button
+                                key={r}
+                                disabled={ratingBusyId === item.id}
+                                onClick={() => handleRateLevel(item, r)}
+                                className={`rounded-md border py-1 text-[9px] font-bold transition cursor-pointer ${
+                                  rating === r
+                                    ? r === 'mythic'
+                                      ? 'border-cyan-300 bg-cyan-500/35 text-white'
+                                      : r === 'legendary'
+                                        ? 'border-amber-300 bg-amber-500/35 text-amber-100'
+                                        : r === 'epic'
+                                          ? 'border-orange-400 bg-orange-500/30 text-orange-100'
+                                          : 'border-slate-300 bg-slate-500/35 text-white'
+                                    : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                {r === 'siradan'
+                                  ? 'Sıradan'
+                                  : r === 'epic'
+                                    ? 'Epic'
+                                    : r === 'legendary'
+                                      ? 'Legend'
+                                      : 'Mythic'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -673,6 +793,72 @@ export function CommunityLevels({
           )}
         </div>
       </div>
+
+      {/* CREATOR LOGIN MODAL (zekai19 ONLY) */}
+      {showCreatorLogin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-sm rounded-2xl border border-amber-400/45 bg-[#0b0e24]/95 p-6 shadow-2xl space-y-4">
+            <button
+              onClick={() => setShowCreatorLogin(false)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+              aria-label="Kapat"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h3 className="font-display text-lg font-black text-amber-300 flex items-center gap-2">
+              <Crown className="h-5 w-5" />
+              YAPIMCI GİRİŞİ
+            </h3>
+            <p className="text-xs text-slate-400">
+              Bölümlere <strong>Sıradan / Epic / Legendary / Mythic</strong> derecesi verme yetkisi
+              yalnızca oyun yapımcısı (<code>zekai19</code>) hesabına özeldir.
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                  Yapımcı Hesabı
+                </label>
+                <input
+                  type="text"
+                  value={loginUser}
+                  onChange={(e) => setLoginUser(e.target.value)}
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                  Yapımcı Şifresi
+                </label>
+                <input
+                  type="password"
+                  value={loginKey}
+                  onChange={(e) => setLoginKey(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleCreatorLogin();
+                  }}
+                  placeholder="Yapımcı şifresini gir..."
+                  className="w-full rounded-xl border border-white/15 bg-[#050819] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+              {loginError && (
+                <div className="rounded-xl border border-red-500/50 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                  {loginError}
+                </div>
+              )}
+              <button
+                onClick={handleCreatorLogin}
+                disabled={loginLoading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-2.5 font-display text-xs font-black text-slate-950 hover:brightness-110 disabled:opacity-50 transition cursor-pointer"
+              >
+                <Crown className="h-4 w-4" />
+                {loginLoading ? 'DOĞRULANIYOR...' : 'YAPIMCI MODUNU AÇ'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* UPLOAD MODAL */}
       {showUpload && (
