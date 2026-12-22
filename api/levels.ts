@@ -1,6 +1,18 @@
 import { list, put } from '@vercel/blob';
 
 const PREFIX = 'community-levels/';
+const CREATOR_USERNAME = 'zekai19';
+const VALID_RATINGS = new Set<LevelRating>(['siradan', 'epic', 'legendary', 'mythic']);
+
+function isCreatorAuthorized(username: unknown, creatorKey: unknown): boolean {
+  const expectedKey = process.env.CREATOR_ADMIN_KEY || 'zekai19-admin';
+  return (
+    typeof username === 'string' &&
+    username.trim().toLowerCase() === CREATOR_USERNAME &&
+    typeof creatorKey === 'string' &&
+    creatorKey === expectedKey
+  );
+}
 
 type LevelRating = 'siradan' | 'epic' | 'legendary' | 'mythic';
 
@@ -92,7 +104,7 @@ export async function GET(request: Request): Promise<Response> {
 
     let items = (await fetchAllLevels()).map((item) => ({
       ...item,
-      rating: item.rating ?? computeRating(item.level.obstacles),
+      rating: item.rating ?? 'siradan',
     }));
 
     if (difficulty && difficulty !== 'all') {
@@ -142,6 +154,46 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const action = typeof body.action === 'string' ? body.action : 'publish';
+
+    if (action === 'verify_creator') {
+      const ok = isCreatorAuthorized(body.username, body.creatorKey);
+      if (!ok) {
+        return jsonResponse({ ok: false, error: 'Geçersiz yapımcı hesabı veya şifresi.' }, 403);
+      }
+      return jsonResponse({ ok: true, creator: CREATOR_USERNAME });
+    }
+
+    if (action === 'rate') {
+      if (!isCreatorAuthorized(body.username, body.creatorKey)) {
+        return jsonResponse(
+          { ok: false, error: 'Sadece oyun yapımcısı (zekai19) bölüm derecelendirebilir.' },
+          403
+        );
+      }
+      const id = typeof body.id === 'string' ? body.id.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+      const rating = body.rating as LevelRating;
+      if (!id || !VALID_RATINGS.has(rating)) {
+        return jsonResponse({ ok: false, error: 'Geçersiz bölüm ID veya derece.' }, 400);
+      }
+
+      const { blobs } = await list({ prefix: `${PREFIX}${id}.json`, limit: 5 });
+      const blob = blobs.find((b) => b.pathname === `${PREFIX}${id}.json`);
+      if (!blob) return jsonResponse({ ok: false, error: 'Bölüm bulunamadı.' }, 404);
+
+      const res = await fetch(blob.url, { cache: 'no-store' });
+      if (!res.ok) return jsonResponse({ ok: false, error: 'Bölüm okunamadı.' }, 500);
+      const item = (await res.json()) as StoredCommunityLevel;
+      item.rating = rating;
+
+      await put(`${PREFIX}${id}.json`, JSON.stringify(item), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+      });
+
+      return jsonResponse({ ok: true, item });
+    }
 
     if (action === 'like' || action === 'play') {
       const id = typeof body.id === 'string' ? body.id.replace(/[^a-zA-Z0-9_-]/g, '') : '';
@@ -216,7 +268,7 @@ export async function POST(request: Request): Promise<Response> {
       createdAt: new Date().toISOString(),
       plays: 0,
       likes: 0,
-      rating: computeRating(cleanLevel.obstacles),
+      rating: 'siradan',
       level: cleanLevel,
     };
 

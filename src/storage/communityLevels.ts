@@ -1,9 +1,101 @@
 import type { CommunityLevel, LevelData, LevelRating } from '../types/game';
-import { computeLevelRating } from '../utils/levelSchema';
 
 const LIKED_KEY = 'neon_dash_liked_community_v1';
 const LOCAL_FALLBACK_KEY = 'neon_dash_community_fallback_v1';
 const AUTHOR_KEY = 'neon_dash_author_name_v1';
+const CREATOR_AUTH_KEY = 'neon_dash_creator_auth_v1';
+
+export interface CreatorAuth {
+  username: string;
+  creatorKey: string;
+}
+
+export function loadCreatorAuth(): CreatorAuth | null {
+  try {
+    const raw = localStorage.getItem(CREATOR_AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CreatorAuth>;
+    if (parsed.username && parsed.creatorKey) {
+      return { username: parsed.username, creatorKey: parsed.creatorKey };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCreatorAuth(auth: CreatorAuth | null): void {
+  try {
+    if (!auth) localStorage.removeItem(CREATOR_AUTH_KEY);
+    else localStorage.setItem(CREATOR_AUTH_KEY, JSON.stringify(auth));
+  } catch {
+    // ignore
+  }
+}
+
+export async function verifyCreatorLogin(
+  username: string,
+  creatorKey: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/levels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify_creator', username, creatorKey }),
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) throw new Error('offline');
+    const data = (await res.json()) as { ok: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Yetkisiz giriş.' };
+    }
+    saveCreatorAuth({ username: username.trim(), creatorKey });
+    return { ok: true };
+  } catch {
+    // Local dev fallback
+    if (username.trim().toLowerCase() === 'zekai19' && creatorKey === 'zekai19-admin') {
+      saveCreatorAuth({ username: 'zekai19', creatorKey });
+      return { ok: true };
+    }
+    return { ok: false, error: 'Geçersiz yapımcı hesabı veya şifresi.' };
+  }
+}
+
+export async function rateCommunityLevel(
+  id: string,
+  rating: LevelRating,
+  auth: CreatorAuth
+): Promise<{ ok: boolean; item?: CommunityLevel; error?: string }> {
+  try {
+    const res = await fetch('/api/levels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'rate',
+        id,
+        rating,
+        username: auth.username,
+        creatorKey: auth.creatorKey,
+      }),
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) throw new Error('offline');
+    const data = (await res.json()) as { ok: boolean; item?: CommunityLevel; error?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Derecelendirme başarısız.' };
+    }
+    return { ok: true, item: data.item };
+  } catch {
+    const all = readLocalFallback();
+    const target = all.find((x) => x.id === id);
+    if (target) {
+      target.rating = rating;
+      writeLocalFallback(all);
+      return { ok: true, item: target };
+    }
+    return { ok: false, error: 'Bölüm bulunamadı.' };
+  }
+}
 
 export function getSavedAuthorName(): string {
   try {
@@ -93,14 +185,14 @@ export async function fetchCommunityLevels(
     if (!data.ok || !Array.isArray(data.levels)) throw new Error('Invalid response');
     const hydrated = data.levels.map((item) => ({
       ...item,
-      rating: item.rating ?? computeLevelRating(item.level),
+      rating: item.rating ?? 'siradan',
     }));
     return { levels: hydrated, offline: false };
   } catch {
     // Local dev fallback
     let items = readLocalFallback().map((item) => ({
       ...item,
-      rating: item.rating ?? computeLevelRating(item.level),
+      rating: item.rating ?? 'siradan',
     }));
     const q = (params.q ?? '').trim().toLowerCase();
     if (params.difficulty && params.difficulty !== 'all') {
@@ -165,7 +257,7 @@ export async function publishCommunityLevel(
       createdAt: new Date().toISOString(),
       plays: 0,
       likes: 0,
-      rating: computeLevelRating(level),
+      rating: 'siradan',
       level: { ...level, id, isCustom: true },
     };
     const all = [item, ...readLocalFallback()];
